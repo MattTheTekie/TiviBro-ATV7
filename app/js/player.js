@@ -1374,8 +1374,8 @@ var Player = (function () {
     if (oneConnBusy()) return state('error', oneConnBusy());
     if (cur.lastHttp) return state('error', 'The provider is not sending this ' + (isFile() ? 'video' : 'channel') + ' right now (error ' + cur.lastHttp + ').  Press OK to try again, or try ' + (isFile() ? 'again later.' : 'another channel.'));
     if (isDash(cur.origUrl || cur.url)) return state('error', 'This channel uses DASH, and this TV could not play it' + (cur.dashWhy ? ' (' + cur.dashWhy + ')' : '') + '.');
-    if (isFile() && cur.fileInfo) return state('error', 'This video will not play on this TV.  ' + cur.fileInfo + '.');
-    state('error', isFile() ? 'This video will not play on this TV.  It may use a format the TV cannot decode.' : 'This channel will not play on this TV.  It may use a format the TV cannot decode, or the provider may be having trouble with it.');
+    if (isFile() && cur.fileInfo) return state('error', 'This video will not play on this TV.  ' + cur.fileInfo + '.' + storageNote());
+    state('error', isFile() ? 'This video will not play on this TV.  It may use a format the TV cannot decode.' + storageNote() : 'This channel will not play on this TV.  It may use a format the TV cannot decode, or the provider may be having trouble with it.');
   }
 
   /* After the reconnect budget is spent: another pipeline first (each gets half a budget), then
@@ -1756,8 +1756,10 @@ var Player = (function () {
 
     /* 2b. A hole or a timestamp jump right ahead while it plays: hop it before the picture stops.  Waiting for the
        stall below froze the picture for most of a second at each one, a hiccup every 10 to 20 s on a provider whose
-       clock jumps that often (issue #346). */
-    if (!isFile() && st.started && !st.userPaused && !video.paused && !video.seeking && ahead > 0 && ahead < 0.5 && hopAhead(t, now)) return;
+       clock jumps that often (issue #346).  Also with nothing left where the playhead is (ahead 0): the picture has just
+       run off the end of a piece while the next one already waits a little further on.  Reports on HEVC channels still
+       showed "Stream timestamps jumped" every 10 s, half a second after each stop, and never a hop here. */
+    if (!isFile() && st.started && !st.userPaused && !video.paused && !video.seeking && ahead < 0.5 && hopAhead(t, now)) return;
     // 3. Timestamp jump: new video is arriving somewhere else on the timeline.  Follow it.
     if (!isFile() && !st.userPaused && (now - st.lastMove > 500 || ahead < 0.5)) {
       var jt = jumpTarget(t);
@@ -2362,6 +2364,14 @@ var Player = (function () {
     try { if (video && video.volume !== g) video.volume = g; } catch (e) {}
     if (boxOn() && typeof Platform !== 'undefined' && Platform.box && Platform.box.volume) Platform.box.volume(g);
   }
+  /* After a video that wouldn't play, the TV's storage when it's nearly full (issue #359: 54 MB free, and the audio
+     converter, which keeps a stretch of the video on the TV, slowed to a crawl and gave up).  '' otherwise. */
+  var STORAGE_LOW_MB = 300;
+  function storageNote() {
+    var st = typeof Net !== 'undefined' && Net.info && Net.info.store, mb = st ? +st.freeMB : -1;
+    if (!(mb >= 0 && mb < STORAGE_LOW_MB)) return '';
+    return '  The TV\'s storage is nearly full (' + mb + ' MB free), which the audio converter needs: free some space (Settings > System > Storage, or remove apps you don\'t use), then try again.';
+  }
   /* Back to Automatic forgets what played the channel before too (issue #346: after the TV's own player was
      chosen, Automatic kept starting on it, since that is what had played it).  A chosen player isn't learnt either
      (the worked() call when it starts playing). */
@@ -2640,7 +2650,7 @@ var Player = (function () {
     setQuality: function (i) { if (eng && eng.setLevel) eng.setLevel(i); },
     setRate: function (r) { if (video) video.playbackRate = r; },
     get rate() { return video ? video.playbackRate : 1; },
-    streamFormat: streamFormat, setStreamFormat: setStreamFormat, canSwitchFormat: canSwitchFormat, channelEngine: channelEngine, channelVolume: channelVolume, setChannelVolume: setChannelVolume, VOLUMES: VOLUMES, setChannelEngine: setChannelEngine,
+    streamFormat: streamFormat, setStreamFormat: setStreamFormat, canSwitchFormat: canSwitchFormat, channelEngine: channelEngine, _storageNote: function () { return storageNote(); }, channelVolume: channelVolume, setChannelVolume: setChannelVolume, VOLUMES: VOLUMES, setChannelEngine: setChannelEngine,
     displayFor: displayFor, setAspect: setAspect, aspectName: aspectName, filmShape: filmShape, wideBy: wideBy, aspectFit: aspectFit, aspectLooks: aspectLooks, ASPECTS: ASPECTS, ASPECT_NAMES: ASPECT_NAMES,
     setAudio: function (i) {
       if (!eng || !eng.setAudio) return;

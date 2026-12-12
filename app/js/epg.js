@@ -117,10 +117,32 @@ var Epg = (function () {
     // Accents off first ("TVCOM MACEIÓ" is the guide's "TVCom Maceio"): the letters outside a-z would go next.
     var t = String(s || '').toLowerCase().replace(/ß/g, 'ss');
     if (t.normalize) t = t.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    /* Letters of other scripts stay (issue #370: "НТВ +4" and "ТНТ4" both came out as "4" and shared a guide;
+       "CineMan Комедия" and "CineMan Ужасы" were both "cineman"): Greek, Cyrillic, Hebrew, Arabic, the Indian
+       scripts, Thai, Hangul, kana and CJK.  A time shift "+4" says "plus4", so "ITV +1" is not "ITV1". */
     return t
       .replace(/\[[^\]]*\]|\([^)]*\)/g, ' ')
+      .replace(/\+(?=\d)/g, 'plus')
       .replace(/\b(hd|fhd|uhd|4k|sd|hevc|h265|raw|east|west|backup|us|usa|uk|ca)\b/g, ' ')
-      .replace(/[^a-z0-9]+/g, '');
+      .replace(/[^a-z0-9\u0370-\u03ff\u0400-\u052f\u0590-\u05ff\u0600-\u06ff\u0900-\u0dff\u0e00-\u0e7f\u1100-\u11ff\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]+/g, '');
+  }
+
+  /* Which guide channel a name key belongs to (issue #370).  A channel's first name takes a key as before (the first
+     channel with it keeps it).  Its other names take only keys nobody has, and a key two channels both give as another
+     name goes to neither: better no guide, to assign by hand, than another channel's programmes.  Returns whether id
+     took it. */
+  function claimKey(matches, aliasBy, kx, id, alias) {
+    var by = Object.prototype.hasOwnProperty.call(aliasBy, kx) ? aliasBy[kx] : null;
+    if (!alias) {
+      if (matches[kx] && by === null) return false;
+      delete aliasBy[kx]; matches[kx] = id; return true;
+    }
+    if (by === null) {
+      if (matches[kx]) return false;
+      aliasBy[kx] = id; matches[kx] = id; return true;
+    }
+    if (by !== id) matches[kx] = false;
+    return false;
   }
 
   /* A name without its provider's prefix ("PRIME: ZDFINFO", "DE| 3SAT", "PLAY+: ZDF INFO"): a second key for
@@ -550,7 +572,7 @@ var Epg = (function () {
       // Earliest programme end worth keeping for a guide id: its catch-up days, or the last few hours.
       var since = {};
       function sinceOf(id) { var v = since[id]; if (v === undefined) v = since[id] = past[id] ? Math.max(from, Date.now() - past[id] * 86400e3) : recent; return v; }
-      var out = {}, icons = {}, chans = [], matches = {}, report = [], total = 0, lastPost = 0;
+      var out = {}, icons = {}, chans = [], matches = {}, aliasBy = {}, report = [], total = 0, lastPost = 0;
       // The provider's guide comes first.  A channel it has (prov) is taken over by a later source only when
       // that source's programmes agree with it (self.alike: the same titles at the same times), not just
       // because it reaches more days ahead.  The first source that agrees takes it.
@@ -591,8 +613,10 @@ var Epg = (function () {
             lastC = CH.lastIndex;
             var id = unesc(c[1]);
             if (!id.trim()) continue;            // <channel id="">: no programme can point at it
-            var dn = /<display-name[^>]*>([\s\S]*?)<\/display-name>/.exec(c[2]);
-            var name = dn ? unesc(dn[1]).trim() : id;
+            // Every name the guide gives the channel (issue #370: many list it under several), the first one shown.
+            var dns = [], DN = /<display-name[^>]*>([\s\S]*?)<\/display-name>/g, dm;
+            while ((dm = DN.exec(c[2]))) { var dv = unesc(dm[1]).trim(); if (dv && dns.indexOf(dv) < 0) dns.push(dv); }
+            var name = dns[0] || id;
             inFile++;
             if (chans.length < 30000) chans.push([id, name]);
             if (P) {
@@ -615,13 +639,15 @@ var Epg = (function () {
               if (wantP[id] && !icons[pid]) { var pi = /<icon[^>]*src="([^"]+)"/.exec(c[2]); if (pi) icons[pid] = unesc(pi[1]); }
               continue;
             }
-            var nk = self.norm(name), un = self.unprefixed(name), nks = [nk];
-            if (un) { un = self.norm(un); if (un.length > 1 && un !== nk) { nks.push('~' + un); var gc = self.tagCountry(name); if (gc) nks.push('~' + gc + ':' + un); } }
-            var rgk = self.regional(name); if (rgk) nks.push(rgk);
-            for (var w = 0; w < nks.length; w++) {
-              var kx = nks[w];
-              if (!kx || names[kx] == null || matches[kx]) continue;
-              matches[kx] = id; want[id] = 1; if (!(id in past) || past[id] < names[kx]) past[id] = names[kx];
+            for (var di = 0; di < (dns.length || 1); di++) {
+              var dname = dns[di] || name, nk = self.norm(dname), un = self.unprefixed(dname), nks = [nk];
+              if (un) { un = self.norm(un); if (un.length > 1 && un !== nk) { nks.push('~' + un); var gc = self.tagCountry(dname); if (gc) nks.push('~' + gc + ':' + un); } }
+              var rgk = self.regional(dname); if (rgk) nks.push(rgk);
+              for (var w = 0; w < nks.length; w++) {
+                var kx = nks[w];
+                if (!kx || names[kx] == null || !self.claimKey(matches, aliasBy, kx, id, di > 0)) continue;
+                want[id] = 1; if (!(id in past) || past[id] < names[kx]) past[id] = names[kx];
+              }
             }
             if (want[id] && !icons[id]) { var ic = /<icon[^>]*src="([^"]*)"/.exec(c[2]); if (ic) icons[id] = unesc(ic[1]); }
           }
@@ -1395,7 +1421,7 @@ var Epg = (function () {
     if (pub) { msg.pub = true; msg.pk = pub.pk; msg.pubWant = pub.want; }
     var keysFn = typeof PubEpg !== 'undefined' ? PubEpg.keys : function () { return { keys: [], country: '' }; };
     var alikeFn = typeof PubEpg !== 'undefined' && PubEpg.alike ? PubEpg.alike : function () { return false; };
-    var code = 'self.norm = ' + norm.toString() + ';\nself.unprefixed = ' + unprefixed.toString() + ';\nself.tagCountry = ' + tagCountry.toString() + ';\nvar norm = self.norm, unprefixed = self.unprefixed;\nself.regional = ' + regional.toString() + ';\nself.alike = ' + alikeFn.toString() + ';\nself.pubKeys = ' + keysFn.toString() + ';\nself.progFlag = ' + progFlag.toString() + ';\nself.readFlag = ' + readFlag.toString() + ';\n(' + workerMain.toString() + ')();';
+    var code = 'self.norm = ' + norm.toString() + ';\nself.unprefixed = ' + unprefixed.toString() + ';\nself.tagCountry = ' + tagCountry.toString() + ';\nvar norm = self.norm, unprefixed = self.unprefixed;\nself.regional = ' + regional.toString() + ';\nself.claimKey = ' + claimKey.toString() + ';\nself.alike = ' + alikeFn.toString() + ';\nself.pubKeys = ' + keysFn.toString() + ';\nself.progFlag = ' + progFlag.toString() + ';\nself.readFlag = ' + readFlag.toString() + ';\n(' + workerMain.toString() + ')();';
     var started = Date.now();
     function keyAt(p) { var x = msg.sources[(p.src || 1) - 1]; return x ? x.key : ''; }
     function onProg(p) { p.active = true; p.phase = 'download'; p.started = started; if (g) g.host(p.host, keyAt(p)); setProgress(p); }
@@ -1879,7 +1905,7 @@ var Epg = (function () {
      wasn't read for needs the guide read again, which takes a while: that waits until no other channel has been
      assigned for a moment, so going through many channels (Settings > Guide > Assign guide to channels without
      one) reads it once at the end, not once for each.  Returns true when the guide is read again for it. */
-  var assignTimer = 0, assignPub = false, ASSIGN_WAIT = 15000;
+  var assignTimer = 0, assignPub = false, assignIds = [], ASSIGN_WAIT = 15000;
   function assign(ch, id) {
     var m = Store.edits.epgMap;
     if (id) m[ch.k] = id; else delete m[ch.k];
@@ -1887,9 +1913,22 @@ var Epg = (function () {
     emit(null);
     if (!(id && !cache.has(id) && xmlMode)) return false;
     assignPub = assignPub || !PUB_ID.test(id);
+    if (assignIds.indexOf(id) < 0) assignIds.push(id);
     clearTimeout(assignTimer);
-    assignTimer = setTimeout(function () { var own = assignPub; assignTimer = 0; assignPub = false; U.toast(I18n.t('Loading guide for the channels you assigned')); init(Library, own); }, ASSIGN_WAIT);
+    assignTimer = setTimeout(assignedLoad, ASSIGN_WAIT);
     return true;
+  }
+  /* Reads the guide again for the channels just assigned.  A guide load still running (often the one for the
+     channel assigned before, #36) is let finish first, then only what it didn't bring is asked for: starting
+     another load over it left the second channel without its guide until TiviBro started again. */
+  function assignedLoad() {
+    assignTimer = 0;
+    if (loading) { loading.then(function () { if (!assignTimer) assignTimer = setTimeout(assignedLoad, 0); }); return; }
+    var want = assignIds.filter(function (id) { return !cache.has(id); }), own = assignPub;
+    assignIds = []; assignPub = false;
+    if (!want.length) { emit(null); return; }
+    U.toast(I18n.t('Loading guide for the channels you assigned'));
+    init(Library, own);
   }
 
   /* Guide channels ranked by how well their name (or id) fits a channel's name, for picking one by hand without

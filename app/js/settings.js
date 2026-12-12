@@ -2693,7 +2693,7 @@ var Settings = (function () {
     out.push(bg);
     }
     out.push(choice('Focus style', 'How the selected item stands out.  Outline adds a white ring, easier to spot from across the room.', ['fill', 'ring'], ['Filled', 'Filled with outline'], function () { return s.focusStyle || 'fill'; }, function (v) { s.focusStyle = v; Views.applyLook(); save(); }));
-    out.push(choice('Text size', 'Guide and channel lists.', ['s', 'm', 'l'], ['Small', 'Medium', 'Large'], function () { return s.textSize || 'm'; }, function (v) { s.textSize = v; Views.applyLook(); save(); }));
+    out.push(choice('Text size', 'Guide, channel lists and the info bar.', ['s', 'm', 'l', 'xl'], ['Small', 'Medium', 'Large', 'Extra large'], function () { return s.textSize || 'm'; }, function (v) { s.textSize = v; Views.applyLook(); if (window.Guide && Guide.resize) Guide.resize(); save(); }));
     out.push(choice('Panels over video', 'How see-through the info panel, quick menu and channel guide are in fullscreen.', ['l', 'm', 'h'], ['Solid', 'Normal', 'See-through'], function () { return s.overlay || 'm'; }, function (v) { s.overlay = v; Views.applyLook(); save(); }));
     out.push(choice('Channel logos', 'Which logo to use when both the playlist and the guide have one.', ['playlist', 'guide'], ['From the playlist', 'From the guide'], function () { return s.logoPref === 'guide' ? 'guide' : 'playlist'; }, function (v) { s.logoPref = v; save(); Views.logosChanged(); }));
     out.push(choice('Logo library', 'Logos from three open projects, Worldwide TV Logos, tv-logos and iptv-org, matched to your channels by guide id, name and country.  Fill in missing logos only changes channels with no logo of their own (or one that doesn\'t load).  Use for every channel it knows gives them all the library\'s style.  TiviBro hosts no images: each logo loads from its project.',
@@ -2755,7 +2755,7 @@ var Settings = (function () {
     out.push(head('Libraries'));
     out.push(activityRow());
     out.push(toggle('New files in My media', '"3 new movies" when a library\'s quick look finds files.', function () { return s.mediaNewNotice !== false; }, function (v) { s.mediaNewNotice = v; save(); }));
-    out.push(toggle('Show matches in My media', '"5 shows updated" after details are fetched by themselves.', function () { return s.mediaMatchNotice !== false; }, function (v) { s.mediaMatchNotice = v; save(); }));
+    out.push(toggle('Show matches in My media', '"5 shows updated" or "posters added for 3 movies" after details are fetched by themselves.', function () { return s.mediaMatchNotice !== false; }, function (v) { s.mediaMatchNotice = v; save(); }));
     out.push(toggle('Plex and Jellyfin tips', 'Why a movie plays at a lower quality, such as the server converting it.', function () { return s.serverTips !== false; }, function (v) { s.serverTips = v; save(); }));
     out.push(head('Your provider and devices'));
     out.push(choice('Warn before a subscription ends', 'A message on the TV when a playlist\'s subscription ends within this many days, and once it has ended.  Once a day at most.  Your provider has to say when it ends (most Xtream Codes and Stalker providers do).',
@@ -3028,8 +3028,13 @@ var Settings = (function () {
     out.push(info('Groups, channels, names, Smart clean-up, guide matching, reminders and backups from a web browser on a computer, tablet or phone, with a real keyboard.  ' +
       (phoneOK() ? 'The TiviBro app opens it for you (Edit channels) and switches it on by itself: this switch is only for a browser.' : ''), ''));
     out.push(tvOnly(action('Open it in a phone\'s browser (QR code)', 'Turns the editor on and shows a code for the phone\'s camera.  It does not pair the TiviBro app.  Also in the side menu: Edit on phone.', function () { WebEdit.showJoin('', build); }, function () { return '›'; })));
-    out.push(toggle('Web editor for browsers', on ? 'Running.  Changes appear on the TV within a few seconds.' : 'Off.  It also switches off whenever TiviBro closes.' + (phoneOK() ? '  The phone app works either way.' : ''), function () { return WebEdit.on; }, function (v) {
+    out.push(toggle('Web editor for browsers', on ? 'Running.  Changes appear on the TV within a few seconds.' : (s.editorKeep ? T('Off.  Keep it on starts it again when TiviBro starts.') : T('Off.  It also switches off whenever TiviBro closes.')) + (phoneOK() ? '  The phone app works either way.' : ''), function () { return WebEdit.on; }, function (v) {
       (v ? WebEdit.start() : WebEdit.stop()).then(function () { build(); if (v) U.toast('Web editor is on'); }, function (e) { U.toast(e.message, 5000); build(); });
+    }));
+    // Keep it on (#365): the editor starts by itself whenever TiviBro starts, after updates too.  Its password stays.
+    out.push(toggle('Keep it on', 'Starts the web editor by itself whenever TiviBro starts, after updates too.  Browsers still need its password.', function () { return !!s.editorKeep; }, function (v) {
+      s.editorKeep = v; save();
+      if (v && !WebEdit.on) WebEdit.start().then(build, function (e) { U.toast(e.message, 5000); build(); }); else build();
     }));
     if (on && st) {
       var addrs = WebEdit.addresses();
@@ -3179,7 +3184,10 @@ var Settings = (function () {
     // A box counts itself too (update.js countMe): said in a box's words.
     if (onBox()) out.push(toggle('Count this box in the install numbers', 'Once a day, and when a new version first starts, TiviBro says which version it is (and whether it is new or an update), whether this is an Android TV or Fire TV box, and its Android version.  The count also notes the country it came from, to see which languages to add next.  Nothing else: no address is kept, no ID, nothing about your channels or playlists.', function () { return s.countMe !== false; }, function (v) { s.countMe = v; save(); }));
     if (!onBox()) out.push(toggle('Count this TV in the install numbers', 'Once a day, and when a new version first starts, TiviBro says which version it is (and whether it is new or an update) and which webOS this TV has.  The count also notes the country it came from, to see which languages to add next.  Nothing else: no address is kept, no ID, nothing about your channels or playlists.', function () { return s.countMe !== false; }, function (v) { s.countMe = v; save(); }));
-    if (!onBox()) out.push(toggle('Include test versions', 'Alpha and beta builds: new features first, and some rough edges.', function () { return Update.wantPre; }, function (v) { s.updatePre = v; save(); }));
+    /* Update channel (update.js channel): Beta or Alpha, on TVs and boxes alike (the box's app follows it too).  Release,
+       full releases only, is offered once it's the one in use (a full release, or the old switch turned off). */
+    var chans = Update.channel === 'release' ? ['beta', 'alpha', 'release'] : ['beta', 'alpha'];
+    out.push(choice('Update channel', 'Beta: tested builds that change less often.  Alpha: every new build as it comes out, with new features first and some rough edges.', chans, [T('Beta'), T('Alpha'), T('Full releases only')].slice(0, chans.length), function () { return Update.channel; }, function (v) { Update.setChannel(v); paint(); Update.check(false); }));
     var how = info('Installing on this TV', ''); how.value = function () { var i = Update.state.installer; return i === 'hbchannel' ? 'Yes, through the Homebrew Channel' : i === '' ? 'From a computer only (not rooted)' : 'Checking…'; }; if (!onBox()) out.push(how);
     // Going back (update.js): an earlier release, installed the same checked way, with your settings saved first.
     if (st.state !== 'installing' && st.state !== 'installed' && !onBox()) out.push(page('Go back to an earlier version', 'If an update caused trouble.  Your settings and edits are saved first; recordings and your playlist aren\'t touched.', 'Go back to an earlier version', rollbackPage));

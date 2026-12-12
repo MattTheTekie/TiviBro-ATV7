@@ -429,7 +429,7 @@ Live channels with sound the TV can't play are converted the same way, when the 
 Some channels and files arrive with the sound a little early or late, so lips and words don't match.  While it plays, open **OK > Audio sync** (or **Options (Red) > Audio sync**).  A bar along the bottom keeps the picture in view and says what's set, "Sound 120 ms later" or "Sound 80 ms earlier".
 
 - Watch someone talking, a close-up of a news reader is best.  **Hear the words before the lips move?**  Press **▶**: the sound comes later.  **Lips move before you hear them?**  Press **◀**: the sound comes earlier.
-- **◀ ▶** move it 20 ms at a time, **▲ ▼** 100 ms.  **Yellow** puts it back to how it's sent.  **OK** or **Back** closes the bar.
+- **◀ ▶** move it 20 ms at a time, **▲ ▼** 100 ms.  **Yellow** (or **Hold OK**, on a remote with no Yellow) puts it back to how it's sent.  **OK** or **Back** closes the bar.
 - A second after your last press the stream starts again with the new timing, so you hear the change at once.  Keep going until a "p" or "b" lands as the lips close.
 - It's kept for that channel, or that movie or episode, and used every time it plays.  **Settings > Audio and subtitles > Forget audio sync** clears them all.
 - Audio sync needs TiviBro's own player, so a channel with a delay plays on it even if **Playback > Player** is the TV's.  A movie file plays through the [audio converter](#sound-the-tv-cant-play) with its picture and sound copied.  A stream whose sound and picture come in one piece can't be moved apart, and the bar says so.
@@ -955,7 +955,7 @@ The phone app's Settings works while TiviBro is behind another app (YouTube, say
 - **Install** (rooted TVs with the Homebrew Channel): downloads the new version, checks its fingerprint, installs it, and restarts TiviBro with all your settings.
   On alpha 284 or 285, Install says the update has no valid signature (a bug in those two versions): update once from the Homebrew Channel instead (open it, choose TiviBro, then Update).  On a box, Check for updates on those two found nothing: install the newest once from tivibro.app/tv in Downloader.  From alpha 286, both work again.
 - **What's new** lists the changes in that version.
-- **Include test versions** also offers alpha and beta builds.  It is on when you are running one.
+- **Update channel**: **Beta** gets tested builds that change less often; **Alpha** gets every new build as it comes out, with new features first and some rough edges.  It starts on the kind of build you are running, so alpha testers stay on Alpha.  Boxes follow it too.
 - On TVs that aren't rooted, the page tells you the new version is out; install it from a computer as before.
 - On an Android TV or Fire TV box, **Install** downloads the new version from GitHub and installs it over the old one, settings kept.  The first time, the box asks you to let TiviBro install apps.
 - **Go back to an earlier version** (rooted TVs): lists the releases before yours.  Pick one and TiviBro checks it like an update (its fingerprint and TiviBro's signature), saves everything it keeps on the TV first (settings, channel edits, favorites, reminders, plus a restore point), then installs it.  Recordings, your playlist and My media aren't touched.  Automatic update checks turn off so the newer version isn't offered straight back.  After you update again, **Settings saved before going back** puts back exactly what you had.  Releases from before signatures can't be checked, so they aren't offered; the releases page on GitHub has them.
@@ -1186,6 +1186,7 @@ To turn the TV on from the phone, switch on **Turn on via Wi-Fi** in the TV's ow
 |---|---|---|
 | **Open it in a phone's browser (QR code)** *(on the TV)* | | Turns the editor on and shows the code for your phone's camera, the same as **Edit on phone** in the side menu.  It doesn't pair the TiviBro app. |
 | **Web editor for browsers** | On · **Off** | Starts the editor.  It switches off whenever TiviBro closes.  The phone app works either way. |
+| **Keep it on** | On · **Off** | Starts the web editor by itself whenever TiviBro starts, after updates too, with the same password. |
 | **Open this address**, **Password** | (information) | Shown while it runs: the address to open on a device on the same network, and the password to type. |
 | **Browsers connected** | (information) | How many browsers are using the editor now. |
 | **New password** | | Makes a new password and logs out every browser. |
@@ -1718,7 +1719,7 @@ Which screen TiviBro opens on, where the lists start, colours, sizes and what's 
 | **Custom brightness** *(Custom only)* | Deep · Rich · **Normal** · Light · Pastel | How light the custom accent is. |
 | **Background** | **Midnight** · Black (OLED) · Slate · Ocean · Forest · Plum · Mocha · High contrast · Classic (1.0) | The whole palette behind everything.  *Black* is true black for OLED TVs; *High contrast* is the easiest to read. |
 | **Focus style** | **Filled** · Filled with outline | The outline adds a white ring to whatever is selected, easier to spot from across the room. |
-| **Text size** | Small · **Medium** · Large | In the guide and channel lists.  On a 32-inch or smaller TV it starts at Large. |
+| **Text size** | Small · **Medium** · Large · Extra large | In the guide, the channel lists and the info bar.  Large and Extra large make all of them bigger by the same step, with taller rows to match (the guide's rows are at least Bigger, or Biggest at Extra large), so fewer channels fit at once.  On a 32-inch or smaller TV it starts at Large. |
 | **Panels over video** | Solid · **Normal** · See-through | How see-through the info panel, quick menu and channel guide are in fullscreen. |
 | **Channel logos** | **From the playlist** · From the guide | Which logo to use when both have one. |
 | **Logo library** | **Off** · Fill in missing logos · Use for every channel it knows | Logos from Worldwide TV Logos, tv-logos and iptv-org for channels with none, or for every channel.  See [Channel logos](#channel-logos).  The set-up tour offers *Fill in missing logos*. |
@@ -1752,7 +1753,7 @@ Everything TiviBro shows by itself, on or off in one place.  Messages that answe
 | **Programmes you missed** | **On** · Off | A reminder's programme that ended while TiviBro was closed: offers to watch it from catch-up. |
 | **Background work in the corner** | **On** · Off | Under **Libraries**.  The small note in the bottom right corner while TiviBro scans My media, fetches movie and show details or loads a portal's movies. |
 | **New files in My media** | **On** · Off | "3 new movies on NAS" when a library's quick look finds files. |
-| **Show matches in My media** | **On** · Off | "5 shows updated" after details are fetched by themselves.  Fetch details asked for by hand always says. |
+| **Show matches in My media** | **On** · Off | "5 shows updated" or "posters added for 3 movies" after details are fetched by themselves.  Fetch details asked for by hand always says. |
 | **Plex and Jellyfin tips** | **On** · Off | Why a movie plays at a lower quality: the server converting it, Plex's relay, Plex Pass away from home. |
 | **Warn before a subscription ends** | Off · 1 · **3** · 7 · 14 days | Under **Your provider and devices**.  A message when a playlist's subscription ends within this many days, and once it has ended. |
 | **Provider trouble** | **On** · Off | A message when your provider stops answering or turns logins away, with what to tell them. |
@@ -1811,7 +1812,7 @@ Your version, new versions from GitHub, and finding out what's wrong.  See [Upda
 | **Check automatically** | **On** · Off | Under **Options**.  Every time TiviBro starts and every 6 hours while it is open.  A new version found at start is offered right away, with what's new in it: on a rooted TV with the Homebrew Channel, **Install and restart** installs it and TiviBro starts again on it; **Later** asks again next time.  **System** is marked "update ready" until you install it.  Nothing is installed without asking you.  The first time a new version starts, however it was installed, TiviBro shows what's new in it. |
 | **Count this TV in the install numbers** | **On** · Off | Once a day, and when a new version first starts (as an install or an update), TiviBro says which version it is and which webOS the TV has.  The count also notes the country it came from, to see which languages to add next.  Nothing else: no address is kept, no ID, nothing about your channels. |
 | **Open-source licenses and credits ›** | | Under **About**.  TiviBro's own license (MIT), what it is built with and each one's license (hls.js, mpegts.js, dash.js, FFmpeg for the audio converter and more), and the services and data it credits (TMDB, OpenSubtitles, the logo libraries, the public guides).  The full texts ship with the app in `THIRD-PARTY-NOTICES.md`; the phone app lists its own under the ⓘ at the top of its first screen. |
-| **Include test versions** | On · Off (**On** when you are running one) | Also offers alpha and beta builds: new features first, and some rough edges. |
+| **Update channel** | Beta · Alpha (starts on the kind of build you are running) | Beta: tested builds that change less often.  Alpha: every new build as it comes out, with new features first and some rough edges.  Boxes follow it too. |
 | **Installing on this TV** | (information) | Whether this TV can install updates by itself. |
 | **About** | (information) | The TMDB notice, who made TiviBro, and the playback libraries. |
 
