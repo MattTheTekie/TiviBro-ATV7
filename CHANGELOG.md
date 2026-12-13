@@ -4,11 +4,43 @@
 
 <!-- Start each headline with where it applies: [All], [LG webOS], [Android TV], [Phone app] or [Website].  The release notes group by it. -->
 
-## 0.6.0 (alpha 309, 2026-12-12)
+- **[All] No more short stops on channels whose timestamps skip ahead** (issue #346): some providers' HEVC channels jump a fraction of a second ahead about every 10 seconds, and TiviBro's player stopped the picture for a moment at each one.  It now joins the jumps up as the TV's own player does, so the picture and sound run on smoothly and stay in step.
+- **[All] Channel logos from Stalker portals that send only a file name** (discussion #248): many portals list a logo as "1234.png" or a path on their own server, which TiviBro left blank.  It now finds them in the portal's logo folder.
+
+## 0.6.0 (alpha 312, 2026-12-13)
 
 Pre-release: expect rough edges, and keep a backup before installing.
 
-### New in alpha 309
+### New in alpha 312
+
+- **[All] Choose what each button does in Movies and Shows** (discussion #36): Settings > Remote and buttons has the Movies and Shows home and its lists, each button and its hold, as the player and the guide have.  Options, All categories, the home, Watched, My list, Search, Settings and the other screens can go on any button, also the Menu and star buttons of a box remote.  Out of the box they do what they always did.
+- **[All] A Watched shelf in Movies and Shows** (discussion #36): the movies you've watched and the shows you've been watching, the latest first.  Move or hide it with Order and shelves.
+
+## 0.6.0 (alpha 311, 2026-12-13)
+
+### In alpha 311
+
+- **[Phone app] Listen on this phone: the LG TV's sound on your phone or Bluetooth headphones**, like LG's ThinQ app.  All of the TV's sound plays on the phone while the TV's speakers stay quiet, so channel changes, the guide and Plex carry on without a gap.  Start it from the new Listen button on the Remote, the Listen tile on the TV's card, or the TV sound Quick Settings tile.  The TV asks to allow the phone once; no root needed.  Stop puts the TV's sound back on its speakers or soundbar.  Android TV boxes come later.
+- **[All] A movie on a login that allows one connection starts sooner** (issue #388): when checking a movie's sound took too long, the check kept reading the file for several seconds more, so the TV's player was refused or started with nothing buffered.  It now stops as soon as TiviBro gives up on it.
+- **[All] Trailers found for titles marked with a drawn bar** (issue #390): "EN ▎ Home Alone" and the like lose the language in front when TiviBro looks them up, as "EN - " and "EN | " already did.
+- **[All] Large and Extra large text grow the side menu too** (discussion #248), and Movies and Shows' categories column is wider, so long names like "ENGLISH MOVIES | 2024" show whole.
+- **[All] Fewer needless "TiviBro hit an error" reports** (issue #391): the video player changing a stream it was already closing, during a reconnect, is noted in the log instead.  Other errors now say which file they came from.
+- **[All] Skip intro on a Plex movie from a server away from home plays on at once**: the wait right after the jump no longer counts as the server falling behind, which sent the movie through the helper and back (about 15 seconds of loading).
+- **[All] A missed recording says why in plain words** (issue #358): on a box, that TiviBro was fully stopped (Force stop, or an app that closes other apps) and Android doesn't let a stopped app record, while closing it from Recents is fine; on a TV, that it wasn't running (the TV was unplugged or fully off).
+
+## 0.6.0 (alpha 310, 2026-12-12)
+
+### In alpha 310
+
+- **[Android TV] A movie paused for a long time plays on where it was**, with its subtitles: the box's own player keeps its place and picks up again by itself, instead of loading for about 10 seconds, flashing the film's first seconds and losing the subtitle choice.
+- **[All] Movies and Shows from several playlists open faster**: on a TV with enough memory every playlist's list is asked for at once, instead of one after the other (discussion #36).
+- **[All] Room at the screen's edges** (Settings > Appearance): for a TV that cuts off the edges of the picture, everything moves in a little, video too.  Seen with an onn 4K box on a TV that cut the player's buttons and Skip credits off at the sides.
+- **[Android TV] Remotes without colour buttons are told Hold OK for Options** in the player, instead of a red button they don't have.
+- **[All] "Ends at" keeps up with the clock** on a movie's or episode's page (Plex, Jellyfin and My media): left open, it showed a time already past.
+
+## 0.6.0 (alpha 309, 2026-12-12)
+
+### In alpha 309
 
 - **[All] Guides found by channel name in any alphabet** (issue #370): names in Cyrillic, Greek, Arabic and other scripts keep their letters when matched to a guide, so "НТВ +4" no longer gets "ТНТ4"'s programmes.  A time shift like "+1" stays part of the name, every name a guide gives a channel counts, and a name two guide channels share is left for you to assign rather than guessed.
 - **[All] Fewer hiccups on channels whose timestamps skip** (issue #346): when the picture reaches the end of a piece and the next one is already waiting just ahead, TiviBro's player hops to it at once, instead of after a half-second stop.  Seen every 10 seconds on some HEVC channels.

@@ -1232,6 +1232,9 @@ var Settings = (function () {
     out.push(head('In the player')); out = out.concat(keysPage('player'));
     out.push(head('In the guide')); out = out.concat(keysPage('guide'));
     out.push(head('On the Channels screen')); out = out.concat(keysPage('list'));
+    // Movies and Shows (discussion #36): the poster shelves and the lists each have their own.
+    out.push(head('Movies and Shows home')); out = out.concat(keysPage('vodhome'));
+    out.push(head('Movies and Shows lists')); out = out.concat(keysPage('vod'));
     out.push(page('Quick menu buttons', 'Which buttons show when you press OK in fullscreen, and in what order.', 'Quick menu buttons', quickButtons));
     out.push(head('Extra buttons'));
     out = out.concat(guideKeyRows());
@@ -1335,7 +1338,7 @@ var Settings = (function () {
       if (!Keymap.fixed(ctx, b[0])) out.push(slot(b[0], b[1]));
       /* Long presses on arrows would break held scrolling in lists.  Hold Back only on a box, where its remote may
          have little else (Back itself then goes back as it's let go). */
-      if ((b[0] !== 'back' || onBox()) && !((ctx === 'list' || ctx === 'guide') && arrowish[b[0]] && !(b[0] === 'back' && onBox())) && !(ctx === 'guide' && (b[0] === 'rew' || b[0] === 'ff'))) out.push(slot('long:' + b[0], I18n.raw(I18n.t('Hold {x}', { x: I18n.t(b[1]) }))));
+      if ((b[0] !== 'back' || onBox()) && !(ctx !== 'player' && arrowish[b[0]] && !(b[0] === 'back' && onBox())) && !(ctx === 'guide' && (b[0] === 'rew' || b[0] === 'ff'))) out.push(slot('long:' + b[0], I18n.raw(I18n.t('Hold {x}', { x: I18n.t(b[1]) }))));
     });
     out.push(action('Reset this screen', '', function () { UI.confirm('Put this screen\'s buttons back as they came?', 'Reset', function () { Keymap.reset(ctx); U.toast('Defaults restored'); build(); }); }));
     return out;
@@ -2694,6 +2697,7 @@ var Settings = (function () {
     }
     out.push(choice('Focus style', 'How the selected item stands out.  Outline adds a white ring, easier to spot from across the room.', ['fill', 'ring'], ['Filled', 'Filled with outline'], function () { return s.focusStyle || 'fill'; }, function (v) { s.focusStyle = v; Views.applyLook(); save(); }));
     out.push(choice('Text size', 'Guide, channel lists and the info bar.', ['s', 'm', 'l', 'xl'], ['Small', 'Medium', 'Large', 'Extra large'], function () { return s.textSize || 'm'; }, function (v) { s.textSize = v; Views.applyLook(); if (window.Guide && Guide.resize) Guide.resize(); save(); }));
+    out.push(choice('Room at the screen\'s edges', 'For a TV that cuts off the edges of the picture: everything moves in a little, video too.  Better still, if the TV has it, set its picture size to Just Scan or Screen Fit.', ['', 'a', 'b'], ['None', 'A little', 'More'], function () { return s.screenEdge || ''; }, function (v) { s.screenEdge = v; Views.applyLook(); save(); }));
     out.push(choice('Panels over video', 'How see-through the info panel, quick menu and channel guide are in fullscreen.', ['l', 'm', 'h'], ['Solid', 'Normal', 'See-through'], function () { return s.overlay || 'm'; }, function (v) { s.overlay = v; Views.applyLook(); save(); }));
     out.push(choice('Channel logos', 'Which logo to use when both the playlist and the guide have one.', ['playlist', 'guide'], ['From the playlist', 'From the guide'], function () { return s.logoPref === 'guide' ? 'guide' : 'playlist'; }, function (v) { s.logoPref = v; save(); Views.logosChanged(); }));
     out.push(choice('Logo library', 'Logos from three open projects, Worldwide TV Logos, tv-logos and iptv-org, matched to your channels by guide id, name and country.  Fill in missing logos only changes channels with no logo of their own (or one that doesn\'t load).  Use for every channel it knows gives them all the library\'s style.  TiviBro hosts no images: each logo loads from its project.',

@@ -778,7 +778,9 @@ var Player = (function () {
     if (onBox && !conv && cur.live && liveBoost(token)) { cur.boxWait = true; return; }
     function loadNative(resolved) {
       if (onBox) return BoxVideo.attach(video, conv ? play : resolved, { ua: ua, live: !!cur.live, tracks: tracks, unplayable: conv ? null : boxSound,
-        start: cur.tshift && cur.tsFrom >= 0 ? cur.tsFrom : 0,           // live pause's buffer: where it was left
+        /* Live pause's buffer: where it was left.  A movie resumed or opened again after a long pause: the box's player
+           starts there (it started at 0 and was moved after, so the first second or two of the film flashed by). */
+        start: cur.tshift && cur.tsFrom >= 0 ? cur.tsFrom : !cur.live && !conv && cur.startAt > 0 ? cur.startAt : 0,
         fx: window.Dialog && !(conv && conv.fx) ? Dialog.fx() : null, lang: Store.settings.audioLang || '', box: boxOpts(), fileSubs: !!reader });
       video.src = conv ? play : resolved; video.load();
     }
@@ -1701,7 +1703,7 @@ var Player = (function () {
         if (bf.length && video.currentTime < first && !cur.startAt) { try { video.currentTime = first + 0.05; } catch (e) {} }
         st.growAt = now;
         if (!cur.live) { st.from = cur.startAt || cur.pos || 0; st.playMs = 0; }
-        if (cur.startAt && !cur.live) { try { video.currentTime = cur.startAt; } catch (e) {} cur.pos = cur.startAt; cur.floor = Math.max(cur.floor || 0, cur.startAt); cur.startAt = 0; }
+        if (cur.startAt && !cur.live) { try { if (Math.abs(video.currentTime - cur.startAt) > 1.5) video.currentTime = cur.startAt; } catch (e) {} cur.pos = cur.startAt; cur.floor = Math.max(cur.floor || 0, cur.startAt); cur.startAt = 0; }
         if (st.userPaused) return;
         var pr = playIt();
         if (pr && pr.catch) pr.catch(function () {});
@@ -1752,7 +1754,7 @@ var Player = (function () {
     if (video.seeking) {
       if (!st.seekSince) st.seekSince = now;
       if (now - st.seekSince < 15000) { st.lastMove = now; return; }
-    } else st.seekSince = 0;
+    } else { if (st.seekSince) st.seekDone = now; st.seekSince = 0; }
 
     /* 2b. A hole or a timestamp jump right ahead while it plays: hop it before the picture stops.  Waiting for the
        stall below froze the picture for most of a second at each one, a hiccup every 10 to 20 s on a provider whose
@@ -1853,8 +1855,11 @@ var Player = (function () {
       var gap = nextRangeStart();
       if (gap > 0) { st.arr = null; Log.debug('player', 'Jumped a ' + (gap - t).toFixed(2) + 's gap in the buffer'); video.currentTime = gap + 0.05; st.lastMove = now; return; }
     }
-    // Ran dry: start a proper refill instead of stutter-playing.  A far Plex server's movie: through the helper instead.
-    if (stuck > 600 && ahead < 0.3 && spoolFar(myToken)) return;
+    /* Ran dry: start a proper refill instead of stutter-playing.  A far Plex server's movie: through the helper instead,
+       but not in the first 10 s after a seek, when an empty buffer is the TV player fetching the new spot (Skip intro
+       on a C2 went to the helper a second after the jump, then the converter, then back: about 15 s of waiting). */
+    var justSeeked = st.seekDone && now - st.seekDone < 10000;
+    if (stuck > 600 && ahead < 0.3 && !justSeeked && spoolFar(myToken)) return;
     if (stuck > 600 && ahead < 0.3) {
       st.refilling = true; st.refillSince = now; st.refills = (st.refills || 0) + 1; st.arr = null;
       if (cur.live && !cur.timeshift && window.PlayMemo) PlayMemo.ranDry(memoHost());
@@ -2466,7 +2471,7 @@ var Player = (function () {
     if (!playing()) { cur.startAt = t; return; }        // reconnecting: the new connection starts there
     // Converted sound is a stream: a new conversion from there.
     if (cur.conv) { cur.startAt = Math.max(0.1, t); cur.retries = 0; Log.info('player', 'Seek to ' + Math.round(t) + 's: restarting the converted stream there'); start(token); return; }
-    if (st) st.lastMove = Date.now();
+    if (st) { st.lastMove = Date.now(); st.seekDone = st.lastMove; }      // what follows is the seek's refill (spoolFar)
     video.currentTime = t;
     if (eng && eng.reanchor) eng.reanchor();
   }
@@ -2540,7 +2545,11 @@ var Player = (function () {
          link they handed out can expire meanwhile.  Open it again at the same spot rather than play what was
          buffered and then stall on a dead connection ("Reconnecting 1 / 8", issue #34).  Every player engine:
          only the TV's own player did this, so a Plex file on the web player stalled after a long pause. */
-      if (isFile() && st.started && st.pausedAt && Date.now() - st.pausedAt > LONG_PAUSE) {
+      /* The box's own player keeps the movie's place and asks the server again by itself after a long pause, so it
+         just plays on: opening it again there emptied its buffer and loaded for about 10 s.  A portal's movie link
+         can expire, so a Stalker movie is still opened again. */
+      var boxKeeps = st.kind === 'native' && typeof BoxVideo !== 'undefined' && BoxVideo.attached && !/\/stalker\//.test(cur.origUrl || cur.url);
+      if (isFile() && st.started && st.pausedAt && Date.now() - st.pausedAt > LONG_PAUSE && !boxKeeps) {
         cur.startAt = Math.max(0.1, position()); cur.pos = cur.startAt; cur.retries = 0;
         Log.info('player', 'Paused for ' + Math.round((Date.now() - st.pausedAt) / 1000) + 's; opening the video again at ' + Math.round(cur.startAt) + 's');
         start(token);

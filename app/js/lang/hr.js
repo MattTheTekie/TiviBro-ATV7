@@ -3975,5 +3975,21 @@ I18n.add('hr', {
   "Beta": "Beta",
   "Beta: tested builds that change less often.  Alpha: every new build as it comes out, with new features first and some rough edges.": "Beta: testirane verzije koje se rjeđe mijenjaju.  Alfa: svaka nova verzija čim izađe, s novim značajkama prva i ponekom sitnom greškom.",
   "Full releases only": "Samo konačne verzije",
-  "Update channel": "Kanal ažuriranja"
+  "Update channel": "Kanal ažuriranja",
+  "A little": "Malo",
+  "For a TV that cuts off the edges of the picture: everything moves in a little, video too.  Better still, if the TV has it, set its picture size to Just Scan or Screen Fit.": "Za televizor koji odrezuje rubove slike: sve se malo pomakne prema unutra, i video.  Još bolje, ako televizor to ima, postavite veličinu slike na Just Scan ili Prilagodi zaslonu.",
+  "Room at the screen's edges": "Razmak od rubova zaslona",
+  "TiviBro was fully stopped at that time (Force stop, or an app that closes other apps), and Android doesn't let a fully stopped app record.  Closing TiviBro from Recents is fine.": "TiviBro je tada bio potpuno zaustavljen (Prisilno zaustavi ili aplikacija koja zatvara druge aplikacije), a Android ne dopušta potpuno zaustavljenoj aplikaciji da snima.  Zatvaranje TiviBra iz nedavnih aplikacija je u redu.",
+  "TiviBro wasn't running on the TV at that time (the TV was unplugged or fully off, or webOS stopped TiviBro).": "TiviBro tada nije radio na televizoru (televizor je bio isključen iz struje ili potpuno ugašen, ili je webOS zaustavio TiviBro).",
+  "Latest first": "Najnovije prvo",
+  "My list takes a movie or a show": "Moj popis prima film ili seriju",
+  "Options (the highlighted title or category)": "Opcije (označenog naslova ili kategorije)",
+  "Order and shelves (the home's options)": "Redoslijed i police (opcije početne)",
+  "All categories (the lists)": "Sve kategorije (popisi)",
+  "Movies and Shows home (the guide when the home is off)": "Početna Filmova i serija (vodič kad je početna isključena)",
+  "Watched or not (the highlighted movie or episode)": "Gledano ili ne (označeni film ili epizoda)",
+  "Add to or remove from My list": "Dodaj u Moj popis ili ukloni",
+  "Search this kind (movies or shows)": "Traži ovu vrstu (filmovi ili serije)",
+  "Movies and Shows home": "Početna Filmova i serija",
+  "Movies and Shows lists": "Popisi Filmova i serija"
 });
