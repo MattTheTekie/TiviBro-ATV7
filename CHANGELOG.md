@@ -4,14 +4,78 @@
 
 <!-- Start each headline with where it applies: [All], [LG webOS], [Android TV], [Phone app] or [Website].  The release notes group by it. -->
 
+## 0.6.0 (alpha 319, 2026-12-14)
+
+Pre-release: expect rough edges, and keep a backup before installing.
+
+### New in alpha 319
+
+- **[All] Settings > Playback > Game drawing in the info panel** (was Football field in the info panel): the same switch now says it covers hockey and basketball's rink and court too.
+- **[LG webOS] TiviBro says when a channel moves to the TV's own player** for stopping a moment again and again, and how to change it back (Hold OK > Player…).
+- **[All] Problem reports tell what a live channel's stream itself does** (issue #346): the helper reads each live TS channel's timing as it passes, without changing it, and logs twice (at 30 s and 90 s) the picture's and sound's codecs, any jumps forward or back in their timestamps, packets lost on the way and how far apart the keyframes are.
+
+## 0.6.0 (alpha 318, 2026-12-14)
+
+### In alpha 318
+
+- **[LG webOS] Channels that keep stopping for a moment move to the TV's own player** (issue #346): a live channel where TiviBro's player has to hop a hole four times in a minute (some providers' HEVC channels leave one every ten seconds) plays on the TV's own player from then on, which plays them smoothly.  Not for a channel whose player you chose, or with audio sync on.
+
+## 0.6.0 (alpha 317, 2026-12-14)
+
+### In alpha 317
+
+- **[All] Games on channels that name only the league** (discussion #414): a programme like "NFL: Sunday Night Football", "NHL Live" or "Bundesliga: Konferenz" at a game's time is offered as one of its channels, after the ones that name the game, so channels in Europe and elsewhere show up for US games too.
+- **[LG webOS] Report a problem works again on webOS 6** (issue #417): since alpha 314, a TV that calls itself automated (webOS 6 does) was taken for a test browser, and every report from it said "not sent from a test browser".
+- **[All] A provider that asks for fewer requests is left alone** (issue #418): one "Too many requests" (429) now pauses the per-channel guide's requests at once, so they don't keep the channels themselves from starting.
+- **[All] Detailed logging says which track has the hole** when TiviBro hops a gap in a channel (issue #346), to find the last of those hiccups.
+
+## 0.6.0 (alpha 316, 2026-12-14)
+
+### In alpha 316
+
+- **[All] Hockey and basketball drawn like football**: a rink with each team's shots and goals, or a court with makes and misses, on Sports cards, a game's banner, the guide's details and the info panel while you watch.  A game's page has the whole shot chart under the box score (▼).
+- **[All] European soccer found on your channels** (discussion #414): a game is looked for in your guide by both clubs' names, as European guides write them ("Espanyol - Celta"), not only on the US networks ESPN names.
+- **[All] Sports starts with the leagues that country follows** (discussion #414): on a TV in Spanish, Italian, German or French, the home league, the Champions League and the Premier League are shown at first and the US leagues hidden.  Blue still shows or hides any of them.
+- **[All] Open any game from a launcher or script**: the launch API's new `game` action opens a game's page on Sports, or plays your best channel for it with `play`, found by ESPN's id or by its league and teams (`tivibro://game?league=nhl&q=red%20wings&play=1`).  docs/LAUNCH-API.md has it.
+- **[Phone app] The phone's Sports questions carry the new parts**: where the ball is during a football game, the shots of a hockey or basketball game, and every row of Sports with whether it's shown, which the phone can now change (`rows`).  docs/wiki/Phone-app-protocol.md now documents them.
+- **[All] The side menu's headings keep their room with Large text** (discussion #414): with Sports in the menu they crowded the names around them.
+
+## 0.6.0 (alpha 315, 2026-12-14)
+
+### In alpha 315
+
+- **[All] LaLiga, Serie A, Bundesliga and Ligue 1 in Sports** (discussion #414): beside the Premier League and the Champions League, with live scores, the game's page and the channels that show it.  On a TV in Spanish, Italian, German or French, that country's league shows at first.
+- **[All] A playlist server that isn't answering yet is waited for** (issue #413): with no channel list kept on the TV, TiviBro tries again every 30 seconds for two minutes, saying so, before the playlist's form.  For playlists served from a computer or NAS at home that is still starting.
+- **[Phone app] Starting a movie from the phone puts the TV's side menu away** (discussion #36): it stayed drawn over Movies.
+
+## 0.6.0 (alpha 314, 2026-12-13)
+
+### In alpha 314
+
+- **[All] Channels play without live pause when its copy stays empty** (issue #407): with live pause always on, a channel whose copy on the drive stayed empty failed with "Format error".  It now plays without the buffer, and skips it for 10 minutes.
+- **[All] The football field clears the LIVE line** on Sports cards and a game's page: its shadow no longer covers the badge, and a card's small field shows the teams' short names in its end zones.
+- **[All] No more "TiviBro hit an error" when flicking through protected channels** (issue #402): the DASH player still setting up the last channel's video is noted in the log, not reported.
+- **[All] Reports keep adult channel names out of their title too**, as they already did in the log.
+- **[All] Watched lines in Movies and Shows lists use the theme's accent** (discussion #36): grey on a dark line could hardly be seen.
+- **[All] No reports from test browsers**: a browser run by a test script no longer sends its reports to GitHub (issues #394 and #395).
+- **[Website] A new tour video** on tivibro.app and in the README: the guide and catch-up, Sports with the football field, Multiview, the free DVR, movies and My media, themes, the phone app and Android TV, all from the current app.
+- **[Website] One tagline everywhere**: the banner at the bottom of tivibro.app and its other pages says "The ultimate IPTV player for LG webOS and Android TV", like the top of the home page.
+
+## 0.6.0 (alpha 313, 2026-12-13)
+
+### In alpha 313
+
+- **[Phone app] Listen on this phone works with Android TV boxes too**: TiviBro on the box sends what its own player plays to the phone, and the box goes quiet meanwhile.  The sound comes back on the box by itself if the phone goes away.
+- **[All] Where the ball is, on a field, during a football game**: the info panel shows the down and distance, who has the ball, the last play and a field with the ball, the line to gain and the way the offence is going, from ESPN's live board.  The guide's details, the Sports screen's cards and a game's page, in its banner, show it too, with a football by the team that has the ball.  On the channel you're watching, it waits about 75 seconds behind ESPN (more when paused behind live), so it doesn't show a play before your stream does.  Settings > Playback > Football field in the info panel turns it off there.  Listings that name both teams ("New York Giants at Seattle Seahawks" on a team's channel) find their game whoever you follow, a station's "NFL Football" with two network games on finds its game from the description ("The Seahawks host the Giants..."), a national channel's (ESPN, NFL Network, FS1, TNT) from the one game ESPN says it shows then, and when nothing tells, Hold OK > Which game is this?, also learnt when you watch it from a game's page.
+- **[All] 4K channels start on the Built-in demuxer when it's the chosen Player engine** (issue #405): on a TV in memory-safe mode, channels named 4K or UHD tried the TV's own player first and only played after falling back.  A Player engine set in Settings, or for the channel, now wins.
+- **[All] Movies and Shows from your provider send watched to Trakt** (issue #401): a movie or an episode watched to the end, or marked watched or not, goes to your Trakt history like My media's do.  It goes by the title's TMDB id, so it works whatever language the provider names it in.
+- **[All] The buffer meter no longer says "most Infinitys"** (discussion #398): with the TV's own player, a live stream could report a buffer with no end.
 - **[All] No more short stops on channels whose timestamps skip ahead** (issue #346): some providers' HEVC channels jump a fraction of a second ahead about every 10 seconds, and TiviBro's player stopped the picture for a moment at each one.  It now joins the jumps up as the TV's own player does, so the picture and sound run on smoothly and stay in step.
 - **[All] Channel logos from Stalker portals that send only a file name** (discussion #248): many portals list a logo as "1234.png" or a path on their own server, which TiviBro left blank.  It now finds them in the portal's logo folder.
 
 ## 0.6.0 (alpha 312, 2026-12-13)
 
-Pre-release: expect rough edges, and keep a backup before installing.
-
-### New in alpha 312
+### In alpha 312
 
 - **[All] Choose what each button does in Movies and Shows** (discussion #36): Settings > Remote and buttons has the Movies and Shows home and its lists, each button and its hold, as the player and the guide have.  Options, All categories, the home, Watched, My list, Search, Settings and the other screens can go on any button, also the Menu and star buttons of a box remote.  Out of the box they do what they always did.
 - **[All] A Watched shelf in Movies and Shows** (discussion #36): the movies you've watched and the shows you've been watching, the latest first.  Move or hide it with Order and shelves.

@@ -45,7 +45,7 @@ var Player = (function () {
   var video = null, eng = null, cur = null, token = 0;
   // Playing on: through the engine when it has its own play (dash.js: see dashEngine), else the video element.
   function playIt() { return eng && eng.play ? eng.play() : video.play(); }
-  var listeners = { state: [], stats: [], notice: [], trouble: [] };
+  var listeners = { state: [], stats: [], notice: [], trouble: [], nobuffer: [] };
   var wd = 0, fastWd = 0, st = null;
   var lastStats = null;
   var fallbackHosts = {};        // host -> 'native' after MSE could not fetch it
@@ -132,10 +132,30 @@ var Player = (function () {
     var to = nextRangeStart(), why = 'gap';
     if (!(to > 0 && rangeFrom(to) >= 0.4)) { var jt = video.buffered.length > 1 ? jumpTarget(t) : null; to = jt ? jt.start : -1; why = 'jump'; }
     if (!(to > 0)) return false;
-    Log.debug('player', 'Hopped a ' + (to - t).toFixed(2) + 's ' + why + ' before the picture stopped');
+    Log.debug('player', 'Hopped a ' + (to - t).toFixed(2) + 's ' + why + ' before the picture stopped at ' + t.toFixed(2) + (eng && eng.ranges ? '  (' + eng.ranges(t) + ')' : ''));
     st.arr = null;
     try { video.currentTime = to + 0.05; } catch (e) {}
     st.lastMove = now; st.lastT = -1; st.jumps = (st.jumps || 0) + 1;
+    hopSwitch(now);
+    return true;
+  }
+  /* A live channel TiviBro's player keeps hopping holes in, four times in a minute (issue #346: some providers' HEVC
+     channels leave one before every tenth second, and each hop is a short stop on webOS 6): played on the TV's own
+     player from here, which plays them smoothly, and remembered for the channel (playmemo.js) since that is what
+     plays it then.  Not for a channel whose player was chosen, with audio sync on (which needs TiviBro's player), on a
+     box, or with the sound converted. */
+  function hopSwitch(now) {
+    if (!cur || !cur.live || cur.timeshift || cur.tshift || cur.conv || !eng || eng.name !== 'TS') return false;
+    if (channelEngine(cur.ch) || !engineOk('native') || syncing() || boxOn()) return false;
+    var h = cur.hops = (cur.hops || []).filter(function (x) { return now - x < 60000; });
+    h.push(now);
+    if (h.length < 4) return false;
+    Log.info('player', 'Hopped 4 holes in a minute on TiviBro\'s player; switching to the TV\'s own player for this channel');
+    cur.hops = []; cur.noSwap = true; cur.swapFrom = null; cur.retries = 0;
+    notice(T('This channel kept stopping for a moment: it plays on the TV\'s own player from now on.  Hold OK > Player… changes it.'));
+    var my = token;
+    useEngine('native');
+    setTimeout(function () { start(my); }, 0);      // not from inside the watchdog's own tick
     return true;
   }
   function bufferEnd() {
@@ -665,6 +685,20 @@ var Player = (function () {
     m.load();
     return {
       name: 'TS',
+      /* Each track's own buffered ranges near the playhead, as text ("video 12.0-15.1 16.0-20.2, audio 12.0-20.2"),
+         for the log at a hop: which track has the hole (issue #346).  '' when mpegts keeps them out of reach. */
+      ranges: function (t) {
+        try {
+          var c = [m, m._player_engine, m._player].map(function (x) { return x && (x._mse_controller || x._msectl); }).filter(Boolean)[0], sb = c && c._sourceBuffers, out = [];
+          ['video', 'audio'].forEach(function (k) {
+            var b = sb && sb[k] && sb[k].buffered, r = [];
+            if (!b) return;
+            for (var i = 0; i < b.length; i++) if (b.end(i) > t - 1 && b.start(i) < t + 12) r.push(b.start(i).toFixed(2) + '-' + b.end(i).toFixed(2));
+            out.push(k + ' ' + (r.join(' ') || 'none'));
+          });
+          return out.join(', ');
+        } catch (e) { return ''; }
+      },
       recover: function () {
         // Jump to near the live edge of what we have; mpegts has no decoder reset of its own.
         var b = video.buffered;
@@ -1356,6 +1390,14 @@ var Player = (function () {
     if (myToken !== token) return;
     // A live channel that has played here before is not a format problem: keep it coming back.
     if (cur.live && !cur.timeshift && cur.everPlayed) { cur.tried = null; return reconnect(myToken, 'Channel not responding, reconnecting'); }
+    /* A channel on the rewind buffer that never played: the drive's copy got nothing from the provider, so the players
+       only saw an empty playlist ("not an HLS playlist", then the TV's "Format error"; issue #407).  The screen plays
+       it straight from the provider instead (views.js), where the provider's own answer shows. */
+    if (cur.live && cur.tshift && !cur.everPlayed && listeners.nobuffer.length) {
+      Log.warn('player', 'The rewind buffer had nothing to play yet; trying the channel without it');
+      teardown(); cur.failed = true;
+      return emit('nobuffer', cur.ch);
+    }
     Log.error('player', 'No player could open this channel (tried ' + Object.keys(cur.tried || {}).join(', ') + ')  ' + (cur.origUrl || cur.url));
     teardown();
     cur.failed = true;
@@ -1639,7 +1681,8 @@ var Player = (function () {
     if (endNow > (st.growEnd || 0) + 0.05) { st.growEnd = endNow; st.growAt = now; } else if (endNow < (st.growEnd || 0) - 1) { st.growEnd = endNow; st.growAt = now; }
     // The most this stream has held: a live channel only banks what the provider sends ahead of real time
     // (often well under the profile's read-ahead), so buffer info shows what this one really reaches.
-    if (st.started && ahead > (st.most || 0)) st.most = ahead;
+    // Only a real figure: the TV's player can report a live stream buffered to no end ("most Infinitys", discussion #398).
+    if (st.started && isFinite(ahead) && ahead > (st.most || 0)) st.most = ahead;
     if (p.full && st.started && now - (st.fitAt || 0) > 10000) { st.fitAt = now; memFit(p); }
     /* Far more buffered than any live channel sends ahead (issue #76): the stream comes faster than real time.  Stop
        reading, play what is buffered, and reconnect when it runs low, the same as when the provider hangs up. */
@@ -1991,9 +2034,11 @@ var Player = (function () {
     if (cur.live && !cur.timeshift && !cur.tshift && channelEngine(ch) === 'native' && !syncing() && !boxOn()) { Log.info('player', 'The TV\'s own player, as chosen for this channel'); useEngine('native'); }
     /* A 4K channel on a TV in memory-safe mode (issue #309: a 1 GB TV closed as "RELAX ᵁᴴᴰ 3840P" started): the TV's
        own player, whose picture stays in the decoder's memory instead of the page's.  Not when a player was chosen for
-       the channel, audio sync needs TiviBro's, or another player is what played it before; one that fails on the TV's
-       still falls back as usual, and what plays it then is remembered. */
-    else if (cur.live && !cur.timeshift && !cur.tshift && !channelEngine(ch) && memSafe() && uhdName(ch) && !syncing() && !boxOn() && st0Kind() !== 'native' && !learntOther(ch)) { Log.info('player', 'A 4K channel on a TV short of memory: starting with the TV\'s own player'); useEngine('native'); }
+       the channel, Settings' Player engine is set to the Built-in demuxer (issue #405: every 4K channel still went
+       to the TV's player first and only played after falling back), audio sync needs TiviBro's, or another player
+       is what played it before; one that fails on the TV's still falls back as usual, and what plays it then is
+       remembered. */
+    else if (cur.live && !cur.timeshift && !cur.tshift && !channelEngine(ch) && Store.settings.engine !== 'mse' && memSafe() && uhdName(ch) && !syncing() && !boxOn() && st0Kind() !== 'native' && !learntOther(ch)) { Log.info('player', 'A 4K channel on a TV short of memory: starting with the TV\'s own player'); useEngine('native'); }
     // The player this channel starts on (its chosen format, or what played it before): Try again starts there too.
     cur.firstKind = cur.forceKind || null;
     // Movies, episodes and My media files: is the sound one this TV plays?  (convert.js)
@@ -2606,6 +2651,21 @@ var Player = (function () {
     if (now) o.audioPrefer = { lang: now.lang || '', i: now.id };
     play(cur.ch, o);
   }
+
+  /* A phone started or stopped listening to a box (android/tv ListenTap, the tivibro-listen event): Dolby or DTS the
+     box passed on to the receiver (or the converter's AAC made for that) has to be set up again, since a phone needs
+     the sound decoded on the box (caps.js boxAudio).  Other sound carries on as it is. */
+  function listenChanged() {
+    if (!cur || typeof BoxVideo === 'undefined' || !BoxVideo.on()) return;
+    // The sound playing now, as the box's player says (its tracks' types), and as the stream's details said.
+    var snap = {}; try { snap = JSON.parse(Platform.box.state() || '{}'); } catch (e) {}
+    var a = String((cur.media && cur.media.audio) || '') + ' ' + (snap.audio || []).filter(function (t) { return t.on; }).map(function (t) { return t.codec; }).join(' ');
+    if (!cur.conv && !/ac-?3|ec-?3|eac3|dts|truehd|mlp/i.test(a)) return;
+    Log.info('player', 'Listening on a phone ' + (Platform.listening && Platform.listening() ? 'started' : 'ended') + ': the sound set up again');
+    if (cur.live && !cur.timeshift) { cur.conv = null; cur.convTried = false; }
+    resync();
+  }
+  if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('tivibro-listen', listenChanged);
 
   // The helper started again after it stopped answering (net.js): what was playing through it starts again.
   // A Plex title's link names the helper's door, which a new helper doesn't have: plexpage.js starts it again with a new one.

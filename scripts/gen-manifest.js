@@ -28,7 +28,7 @@ const manifest = {
   version: app.version,                    // what webOS reports once installed (see pkg-version.js)
   type: app.type,
   title: app.title,
-  appDescription: (pre ? 'Test build ' + full + '.  ' : 'Version ' + full + '.  ') + 'Free, guide-first IPTV player for your own Xtream Codes, M3U or Stalker portal subscription: a free DVR, live pause, Multiview, Skip intro and live sports scores',
+  appDescription: (pre ? 'Test build ' + full + '.  ' : 'Version ' + full + '.  ') + 'Free, guide-first IPTV player for your own Xtream Codes, M3U or Stalker portal subscription: a free DVR, live pause, Multiview, Skip intro, live sports scores and a live football field',
   iconUri: icon,
   sourceUrl: `https://github.com/${repo}`,
   rootRequired: false,
@@ -52,7 +52,7 @@ const entry = {
   iconUri: icon,
   manifestUrl: dl + manifestName,
   manifest: manifest,
-  shortDescription: (pre ? 'Test build ' + full + ': ' : '') + 'The ultimate IPTV player for LG webOS',
+  shortDescription: (pre ? 'Test build ' + full + ': ' : '') + 'The ultimate IPTV player for LG webOS and Android TV',
   // The Homebrew Channel's details page: screenshots and the formatted description (site/hb/description.html).
   fullDescriptionUrl: 'https://tivibro.app/hb/description.html',
   requirements: { webosRelease: '>=4.0' },

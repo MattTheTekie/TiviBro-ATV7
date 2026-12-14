@@ -38,6 +38,9 @@ class TvActivity : Activity() {
         super.onCreate(savedInstanceState)
         // On while TiviBro starts; then the page says (Bridge.keepAwake, app/js/awake.js).
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        /* A test build (a version with "-dev"): its page can be inspected over adb (chrome://inspect), as a debug build's
+           can.  Releases never. */
+        if (runCatching { packageManager.getPackageInfo(packageName, 0).versionName.orEmpty() }.getOrDefault("").contains("-dev")) WebView.setWebContentsDebuggingEnabled(true)
         web = WebView(this)
         /* Black from the start, as BoxPlayer.stop leaves it: a WebView's own background is white, and the first channel
            after a fresh launch (BoxPlayer.open adding the picture's SurfaceView under it) could flash that white for a
@@ -398,6 +401,13 @@ class TvActivity : Activity() {
         @JavascriptInterface fun boxRect(x: Double, y: Double, w: Double, h: Double, pageWidth: Double) { activity.runOnUiThread { activity.box.rect(x, y, w, h, pageWidth) } }
         /** The sounds the box decodes or passes on to the receiver, as JSON (BoxPlayer.caps). */
         @JavascriptInterface fun boxCaps(): String = BoxPlayer.caps(activity)
+        /** Listen on the phone (ListenTap): on starts waiting for the phone and answers { port, token } as JSON; off
+            lets it go and the box's sound comes back. */
+        /** Is a phone listening now (ListenTap.on)?  caps.js sends Dolby through the converter meanwhile. */
+        @JavascriptInterface fun listening(): Boolean = ListenTap.on
+        @JavascriptInterface fun listen(on: Boolean): String = try {
+            if (on) ListenTap.start().toString() else { ListenTap.stop(); "{}" }
+        } catch (e: Exception) { org.json.JSONObject().put("error", e.message ?: e.javaClass.simpleName).toString() }
         /** Where the box's player is, as JSON (BoxPlayer.snapshot). */
         @JavascriptInterface fun boxState(): String = activity.box.snapshot
 

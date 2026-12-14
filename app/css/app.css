@@ -65,7 +65,7 @@ body.nums-mono,body.nums-mono input{font-family:"TiviBro Mono Digits","LG Smart 
 .row .name{overflow:hidden;text-overflow:ellipsis}
 .row .sub{font-size:21px;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
 .row .pbar{height:4px;background:var(--line);border-radius:2px;margin-top:5px;overflow:hidden}
-.row .pbar i{display:block;height:100%;background:var(--muted)}
+.row .pbar i{display:block;height:100%;background:var(--accent)}   /* the theme's accent: grey on the row's line could hardly be seen (discussion #36) */
 .row .tag{font-size:19px;color:var(--muted);flex:none}
 /* Recent: when each was last watched and its time this week, at the right of the row; the chips in the column
    title say what the group shows (All, Today, This week, Most watched). */
@@ -1598,6 +1598,11 @@ body.ts-l .tab,body.ts-xl .tab{font-size:calc(28px * var(--tz));height:calc(68px
 body.ts-l .sidenav .lbl,body.ts-xl .sidenav .lbl{max-width:calc(310px * var(--tz))}
 body.ts-l.nav-open .sidenav,body.ts-xl.nav-open .sidenav{width:calc(436px + (var(--tz) - 1) * 320px)}
 body.ts-l .sidenav .navsec,body.ts-xl .sidenav .navsec{font-size:calc(17px * var(--tz))}
+/* A long menu (Sports or Plex shown too: .dense) with bigger text: the headings' box grows with their letters, so they
+   don't crowd the names around them (discussion #414). */
+body.ts-l .sidenav.dense .tab,body.ts-xl .sidenav.dense .tab{height:calc(58px * (1 + (var(--tz) - 1) / 2))}
+body.ts-l .sidenav.dense .navsec,body.ts-xl .sidenav.dense .navsec{height:calc(22px * var(--tz));line-height:calc(22px * var(--tz));font-size:calc(14px * var(--tz));margin-top:8px}
+body.ts-l:not(.nav-open) .sidenav.dense .navsec::after,body.ts-xl:not(.nav-open) .sidenav.dense .navsec::after{top:calc(11px * var(--tz))}
 /* Movies and Shows: a wider categories column, so long provider names ("ENGLISH MOVIES | 2024") show whole
    (discussion #248), wider again with bigger text.  The room comes from the titles' column, so the details beside
    the poster keep theirs. */
@@ -2523,3 +2528,93 @@ body.pal-light kbd.kc{background:var(--raised);border-color:var(--line);color:va
    band, so the hints read the same whatever is under them. */
 body.pal-light.nav-open .hints{color:#fff;background:rgba(11,14,26,.72)}
 body.pal-light .welcome-note,body.pal-light .set-body .opt.k-status{background:rgba(0,0,0,.035)}
+
+/* ---------- The field (field.js): where the ball is in a football game being played ----------
+   A flat field tilted back in perspective, with the ball turned upright again on it.  Sizes: .fd-big in the info
+   panel, .fd-mid in the guide's details, .fd-mini on a Sports card. */
+.fd{position:relative;height:150px;-webkit-perspective:1400px;perspective:1400px;-webkit-perspective-origin:50% -30%;perspective-origin:50% -30%}
+.fd-mid{height:100px;-webkit-perspective:1000px;perspective:1000px}
+.fd-mini{height:56px;-webkit-perspective:640px;perspective:640px}
+.fd-plane{position:absolute;left:3%;right:3%;bottom:0;height:122%;border-radius:6px;-webkit-transform-origin:50% 100%;transform-origin:50% 100%;-webkit-transform:rotateX(42deg);transform:rotateX(42deg);-webkit-transform-style:preserve-3d;transform-style:preserve-3d;box-shadow:0 18px 30px rgba(0,0,0,.55),inset 0 0 0 3px rgba(255,255,255,.75)}
+.fd-plane:before{content:'';position:absolute;left:0;right:0;top:0;bottom:0;border-radius:6px;background:linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,0) 45%,rgba(255,255,255,.06))}
+.fd-line{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:rgba(255,255,255,.42)}
+.fd-line.five{width:2px}
+.fd-line.mid{background:rgba(255,255,255,.6)}
+.fd-hash{position:absolute;top:36%;height:28%;width:1px;background:linear-gradient(rgba(255,255,255,.45) 18%,transparent 18%,transparent 82%,rgba(255,255,255,.45) 82%)}
+.fd-num{position:absolute;top:68%;-webkit-transform:translateX(-50%);transform:translateX(-50%);font-size:22px;font-weight:700;letter-spacing:5px;color:rgba(255,255,255,.7);line-height:1}
+.fd-num.up{top:10%;-webkit-transform:translateX(-50%) rotate(180deg);transform:translateX(-50%) rotate(180deg)}
+.fd-mid .fd-num{font-size:15px;letter-spacing:3px}
+.fd-red{position:absolute;top:0;bottom:0;width:16.67%;background:linear-gradient(90deg,rgba(229,72,77,.4),rgba(229,72,77,0))}
+.fd-red.right{background:linear-gradient(270deg,rgba(229,72,77,.4),rgba(229,72,77,0))}
+.fd-ez{position:absolute;top:0;bottom:0;width:8.333%;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;overflow:hidden;box-shadow:inset 0 0 0 2px rgba(255,255,255,.5)}
+.fd-ez.left{left:0;border-radius:6px 0 0 6px}.fd-ez.right{right:0;border-radius:0 6px 6px 0}
+.fd-ez span{white-space:nowrap;font-size:26px;font-weight:900;letter-spacing:6px;color:rgba(255,255,255,.92);-webkit-transform:rotate(-90deg);transform:rotate(-90deg)}
+.fd-ez.right span{-webkit-transform:rotate(90deg);transform:rotate(90deg)}
+.fd-mid .fd-ez span{font-size:17px;letter-spacing:4px}
+.fd-mini .fd-ez span{font-size:12px;letter-spacing:2px}
+.fd-gain,.fd-scrim{position:absolute;top:0;bottom:0;width:5px;margin-left:-2px}
+.fd-gain{background:#ffd23f;box-shadow:0 0 10px #ffd23f}
+.fd-scrim{background:#3b82ff;box-shadow:0 0 10px #3b82ff}
+.fd-mini .fd-gain,.fd-mini .fd-scrim{width:3px;margin-left:-1px}
+.fd-arrow{position:absolute;top:38%;height:24%;width:6%;background:rgba(255,255,255,.75);-webkit-clip-path:polygon(0 50%,22% 0,22% 30%,100% 30%,100% 70%,22% 70%,22% 100%);clip-path:polygon(0 50%,22% 0,22% 30%,100% 30%,100% 70%,22% 70%,22% 100%)}
+.fd-arrow.right{-webkit-clip-path:polygon(100% 50%,78% 0,78% 30%,0 30%,0 70%,78% 70%,78% 100%);clip-path:polygon(100% 50%,78% 0,78% 30%,0 30%,0 70%,78% 70%,78% 100%)}
+.fd-ball{position:absolute;top:50%;width:0;height:0;-webkit-transform-style:preserve-3d;transform-style:preserve-3d}
+.fd-ball b{position:absolute;left:-24px;top:-28px;width:48px;height:28px;border-radius:50%;-webkit-transform-origin:50% 100%;transform-origin:50% 100%;-webkit-transform:rotateX(-42deg);transform:rotateX(-42deg);background:radial-gradient(ellipse at 35% 30%,#d98a52,#8b4513 60%,#5a2c0c);box-shadow:0 2px 4px rgba(0,0,0,.5)}
+.fd-ball b:after{content:'';position:absolute;left:28%;right:28%;top:45%;height:3px;background:#fff}
+.fd-shadow{position:absolute;left:-24px;top:-10px;width:48px;height:16px;border-radius:50%;background:rgba(0,0,0,.45)}
+.fd-mid .fd-ball b{left:-17px;top:-20px;width:34px;height:20px}.fd-mid .fd-shadow{left:-17px;top:-7px;width:34px;height:12px}
+.fd-mini .fd-ball b{left:-12px;top:-14px;width:24px;height:14px}.fd-mini .fd-ball b:after{height:2px}.fd-mini .fd-shadow{left:-12px;top:-5px;width:24px;height:8px}
+/* The info panel's game strip: the down and distance, who has the ball and the last play, the field beside them. */
+.osd-game{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;gap:28px;margin:14px 0 4px}
+.osd-game .og-say{-webkit-flex:none;flex:none;width:380px}
+.osd-game .og-down{font-size:32px;font-weight:700}
+.osd-game .og-red{display:inline-block;margin-left:12px;font-size:17px;font-weight:800;color:var(--on-accent);background:var(--air);padding:3px 9px;border-radius:6px;vertical-align:5px}
+.osd-game .og-sub{font-size:22px;color:var(--muted);margin-top:6px}
+.osd-game .og-last{font-size:20px;color:var(--muted);margin-top:6px;max-height:52px;overflow:hidden}
+.osd-game .fd{-webkit-flex:1;flex:1;min-width:0}
+/* The guide's details: the field under ESPN's line. */
+/* The guide's details: the field at the right (as a movie's poster is), the down and distance under it. */
+.guide-detail.has-field{padding-right:470px}
+.gd-field{position:absolute;right:0;top:56px;width:440px;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;gap:8px}
+.gd-field span{text-align:center;font-size:22px;color:var(--text);font-weight:600}
+/* A Sports card with a field: the team rows a little shorter, the field between them and the time. */
+.sp-card.has-field .sp-team{height:44px}
+.sp-card.has-field .sp-logo,.sp-card.has-field .sp-logo img{width:40px;height:40px;max-width:40px;max-height:40px}
+.sp-card.has-field .sp-name{font-size:27px}
+.sp-card.has-field .sp-score{font-size:34px}
+.sp-card.has-field .fd{height:34px;margin:2px -10px 0}
+/* The card's field casts a short shadow: a long one ran into the LIVE line below it (bigger still with Large text). */
+.fd-mini .fd-plane,.fd-mid .fd-plane{box-shadow:0 4px 8px rgba(0,0,0,.5),inset 0 0 0 2px rgba(255,255,255,.75)}
+/* Who has the ball, on a Sports card: a small football after the team's name. */
+.sp-poss{display:inline-block;width:26px;height:16px;margin-left:12px;vertical-align:4px;border-radius:50%;background:radial-gradient(ellipse at 35% 30%,#d98a52,#8b4513 60%,#5a2c0c);position:relative}
+.sp-poss:after{content:'';position:absolute;left:28%;right:28%;top:45%;height:2px;background:#fff}
+/* The game page's banner with a field (sportshub.js drawPage): the score smaller and higher, the field under it. */
+.sp-hero.has-field .sp-mid{top:16px;left:380px;right:380px}
+.sp-hero.has-field .sp-big{font-size:76px;line-height:1}
+.sp-hero.has-field .fd{height:112px;margin:6px 0 12px}
+.sp-hero.has-field .sp-wline{font-size:25px;margin-top:4px}
+.sp-lastplay{color:var(--text);font-size:24px;line-height:1.35;margin-bottom:14px}
+.sp-hero.has-field .sp-note{display:none}
+.sp-poss.big{width:40px;height:24px;margin-left:16px;vertical-align:6px}
+.sp-poss.big:after{height:3px}
+/* Hockey and basketball (arena.js): the rink or court is a drawing (svg) on the same tilted plane as the football
+   field, without the field's painted border and turf; it casts its own shadow. */
+.ar .fd-plane{box-shadow:none;background:none}
+.ar .fd-plane:before{display:none}
+.ar svg{display:block;width:100%;height:100%;-webkit-filter:drop-shadow(0 10px 14px rgba(0,0,0,.55));filter:drop-shadow(0 10px 14px rgba(0,0,0,.55))}
+.fd-mini.ar svg,.fd-mid.ar svg{-webkit-filter:drop-shadow(0 4px 6px rgba(0,0,0,.5));filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))}
+/* The game page's shot chart: the rink or court flat, a legend, the last few shots in words. */
+/* The game page's lower panel with a shot chart: the chart at the left, the standings beside it. */
+.sp-arblk{display:-webkit-flex;display:flex;gap:48px;-webkit-align-items:flex-start;align-items:flex-start}
+.sp-arblk .ar-chart{-webkit-flex:none;flex:none;width:760px}
+.sp-arstand{-webkit-flex:1;flex:1;min-width:0}
+/* The drawing keeps the rink's or court's shape (no aspect-ratio on older TVs: the padding sets the height). */
+.ar-flat{position:relative;margin:8px 0 12px;padding-bottom:53.2%}
+.ar-rink .ar-flat{padding-bottom:42.5%}
+.ar-flat svg{position:absolute;left:0;top:0;display:block;width:100%;height:100%;border-radius:8px}
+.ar-key{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;gap:6px 22px;font-size:19px;color:var(--muted);white-space:pre}
+.ar-key i{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:8px;vertical-align:-1px}
+.ar-last{margin-top:10px}
+.ar-play{font-size:20px;line-height:1.45;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ar-play b{display:inline-block;min-width:58px;font-weight:800}
+.ar-when{color:var(--muted);margin-right:12px}

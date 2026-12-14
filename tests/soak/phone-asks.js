@@ -168,10 +168,14 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const sinfo = await ask('vodinfo', { kind: 'series', id: si.items[0].id });
   ok('a show\'s seasons and episodes', sinfo.seasons.length > 0 && sinfo.seasons[0].eps.length > 0 && sinfo.seasons[0].eps[0].id, JSON.stringify(sinfo).slice(0, 200));
   const ep = sinfo.seasons[0].eps[1] || sinfo.seasons[0].eps[0];
+  // The side menu open on the TV when the phone starts it (discussion #36: it stayed drawn over Movies).
+  await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(300); await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(400);
+  const navWas = await ev(() => document.body.classList.contains('nav-open'));
   await ask('vodplay', { kind: 'series', id: si.items[0].id, ep: ep.id });
   await page.waitForFunction(() => Views.mode === 'vod', null, { timeout: 15000 }).catch(() => {});
   const playing = await ev(() => Views.vod && Views.vod.meta && Views.vod.meta.title);
   ok('an episode picked on the phone plays on the TV', !!playing && playing.indexOf(sinfo.n) === 0, playing);
+  ok('...and the side menu that was open on the TV is put away', navWas && !(await ev(() => document.body.classList.contains('nav-open'))), String(navWas));
   await ev(() => { Views.stopAll(); Views.switchTab('live'); });
   await page.waitForTimeout(800);
 
@@ -238,6 +242,12 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
   // The log for the phone (sealed): the Report a problem text.
   const logAns = await ask('logs', {}, { seal: true });
+  // Sports rows from the phone, as Blue on the TV's Sports: leagues shown and the rows' order (no ESPN needed).
+  const sr = await ask('sports', { op: 'rows', on: ['nhl', 'laliga', 'nope'], order: ['lg:laliga', 'live'] });
+  const srOn = (sr.all || []).filter((r) => r.league && r.on).map((r) => r.league).sort().join();
+  ok('sports rows: the leagues shown, unknown ones left out', srOn === 'laliga,nhl', JSON.stringify(sr.all));
+  ok('sports rows: the order asked first, the rest after', sr.all && sr.all[0].id === 'lg:laliga' && sr.all[1].id === 'live' && sr.all.length > 10, JSON.stringify((sr.all || []).slice(0, 3)));
+  await ev(() => { delete Store.settings.sportsLeagues; delete Store.settings.sportsOrder; Store.saveSettings(); });
   // Movies on now: without a TMDB token the details come from TheTVDB (alpha 216), so the phone still gets movies.
   const onOff = await ask('onnow', {});
   ok('Movies on now: without a TMDB token, from TheTVDB', !onOff.off && Array.isArray(onOff.on) && onOff.on.every((x) => /^tvdb:/.test(x.id)), JSON.stringify(onOff).slice(0, 300));

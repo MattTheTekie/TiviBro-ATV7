@@ -133,13 +133,29 @@ var Diag = (function () {
      editor's Send report (relay/worker.js, address in tivibro.app/relay.json), so a TV that keeps
      closing can still say why in the few seconds it is up.  Resolves to { url, number }. */
   var RELAY_CONFIG = 'https://tivibro.app/relay.json';
+  /* A browser run by a test script (headless, or driven by WebDriver or Playwright) with no test relay set: its
+     reports would land on GitHub as real ones (issues #394 and #395 came from one on a Mac).  Never a TV or a box:
+     webOS 6 says navigator.webdriver is true on a real TV (issue #417, every report there was refused). */
+  // webOS's own system object, as only the TV gives it (a test that fakes PalmSystem for Back has no identifier),
+  // or the Android box's bridge.
+  function onTv() {
+    var sys = window.webOSSystem || window.PalmSystem;
+    return !!((sys && (sys.identifier || sys.deviceInfo)) || (typeof Platform !== 'undefined' && Platform.android));
+  }
+  function testBrowser() {
+    if (Store.settings && Store.settings.relayConfig) return false;
+    if (onTv()) return false;
+    return !!(navigator.webdriver || /HeadlessChrome/i.test(navigator.userAgent || ''));
+  }
   /* A report straight from the TV, with the log: after a close (the closed session's log), or from the player's
      error (opts.area: where it happened, opts.after: what it was sent after). */
   function sendNow(title, what, opts) {
     opts = opts || {};
+    if (testBrowser()) return Promise.reject(new Error('not sent from a test browser'));
     var d = Log.unclean && Log.unclean.doing || {};
     var area = opts.area || (d.plex ? 'Plex' : d.guide ? 'The guide' : d.player ? 'Watching fullscreen (quick menu, info panel, zapping)' : d.editor ? 'Web editor on a phone or tablet' : 'Something else');
-    var scrub = scrubber(); what = scrub(what);
+    // The title too: a channel's name is in it ("\"name\" won't play"), and an adult one's went out so (issue #408).
+    var scrub = scrubber(); what = scrub(what); title = scrub(title);
     var cfgUrl = (Store.settings && Store.settings.relayConfig) || RELAY_CONFIG;          // tests point it at the mock
     return report().then(function (r) {
       return fetch(Net.wrap(cfgUrl), { cache: 'no-store' }).then(function (x) { if (!x.ok) throw new Error('report service not found'); return U.readJSON(x, 'The report service'); }).then(function (c) {
@@ -154,6 +170,7 @@ var Diag = (function () {
   /* Still happening (app/js/reports.js): a comment on report n with the log as it is now.  The key the
      relay gave the TV with the report shows it is this TV's. */
   function followup(n, key, what) {
+    if (testBrowser()) return Promise.reject(new Error('not sent from a test browser'));
     var scrub = scrubber(), cfgUrl = (Store.settings && Store.settings.relayConfig) || RELAY_CONFIG;
     return report().then(function (r) {
       return fetch(Net.wrap(cfgUrl), { cache: 'no-store' }).then(function (x) { if (!x.ok) throw new Error('report service not found'); return U.readJSON(x, 'The report service'); }).then(function (c) {
@@ -700,5 +717,5 @@ var Diag = (function () {
   }
 
   /* scrub: the report's name removal (scrubber()) for other text going off the TV, such as the phone's live log. */
-  return { scrub: function (lines) { var f = scrubber(); return lines.map(f); }, report: report, openReport: openReport, sendNow: sendNow, nowSub: nowSub, followup: followup, fixedNow: fixedNow, run: run, speedTest: speedTest, showLog: showLog, showHelperLog: showHelperLog, close: close, get open() { return box && !box.classList.contains('hidden'); } };
+  return { _testBrowser: testBrowser, scrub: function (lines) { var f = scrubber(); return lines.map(f); }, report: report, openReport: openReport, sendNow: sendNow, nowSub: nowSub, followup: followup, fixedNow: fixedNow, run: run, speedTest: speedTest, showLog: showLog, showHelperLog: showHelperLog, close: close, get open() { return box && !box.classList.contains('hidden'); } };
 })();

@@ -51,6 +51,10 @@ const ok = (n, c, x) => { console.log((c ? 'PASS ' : 'FAIL ') + n + (x !== undef
   const sent = await (await fetch(MOCK + '/last-report')).json();
   ok('Send a report now sends it from the TV, no phone', await c.ev(() => /Report sent, thank you\.\s+It is issue #42/.test(document.body.innerText)) &&
     /closed unexpectedly/.test(sent.title) && sent.area === 'The guide' && /^# TiviBro problem report/.test(sent.log || '') && /iptv-epg/.test(sent.what) && /^\d+\.\d+\.\d+/.test(sent.version || ''), JSON.stringify(Object.assign({}, sent, { log: (sent.log || '').slice(0, 40) })));
+  // Issue #408: an adult channel's name in a report's title leaves the TV as "(an adult channel)", like the log.
+  await c.ev(() => Diag.sendNow('"Passion XXX" won\'t play', 'This channel will not play on this TV.', { area: 'Watching fullscreen (quick menu, info panel, zapping)', after: 'from the player\'s error' }));
+  const adultSent = await (await fetch(MOCK + '/last-report')).json();
+  ok('an adult channel\'s name stays out of the title', adultSent.title === '"(an adult channel)" won\'t play', adultSent.title);
   // Issue #256: Report a problem offers one press from the TV, or the phone.
   await c.ev(() => Diag.openReport()); await c.page.waitForTimeout(800);
   const two = await menuText(c.ev);
@@ -87,6 +91,16 @@ const ok = (n, c, x) => { console.log((c ? 'PASS ' : 'FAIL ') + n + (x !== undef
   // A hidden error from a worker ("Script error.", no file or line) isn't a crash (issue #37).
   const hid = await d.ev(() => { window.dispatchEvent(new ErrorEvent('error', { message: 'Script error.', filename: '', lineno: 0 })); return { crash: !!Log.lastCrash && /Script error/.test(Log.lastCrash.m), warned: Log.lines().some(l => /WARN .*An error inside a playback library/.test(l)) }; });
   ok('a hidden worker error is a warning, not a crash to report', !hid.crash && hid.warned, JSON.stringify(hid));
+  // A test browser sends no reports, but a real TV does even when it says navigator.webdriver (webOS 6, issue #417).
+  const tb = await d.ev(() => {
+    const keep = Store.settings.relayConfig, wasSys = window.webOSSystem; delete Store.settings.relayConfig;
+    const out = { plain: Diag._testBrowser() };
+    window.webOSSystem = { identifier: 'app.tivibro.tv' }; out.tv = Diag._testBrowser();
+    window.webOSSystem = { platformBack() {} }; out.fake = Diag._testBrowser();
+    window.webOSSystem = wasSys; if (keep) Store.settings.relayConfig = keep;
+    return out;
+  });
+  ok('a test browser sends no reports, a TV saying webdriver does', tb.plain === true && tb.tv === false && tb.fake === true, JSON.stringify(tb));
   // Test builds: Report a problem in the menu.
   await d.ev(() => { TIVIBRO_VERSION = '0.6.0-alpha.99'; Views.buildTabs(); });
   const tabs = await d.ev(() => [].slice.call(document.querySelectorAll('.tab .lbl')).map(x => x.textContent));

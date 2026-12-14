@@ -100,6 +100,14 @@ class BoxPlayer(private val activity: android.app.Activity, private val root: Fr
     private var cues: List<Cue> = emptyList()
     private var ccPicked = false
     private var textPick = ""
+    // The page's volume for this video (a channel's offset), kept so Listen on the phone can mute and give it back.
+    private var wantVolume = 1f
+
+    init {
+        /* Listen on the phone (ListenTap) starting or ending: the box's own sound off or back, and the page told
+           (player.js listenChanged), which sets up again a video whose sound the box only passes on. */
+        ListenTap.changed = { applyVolume(); web.evaluateJavascript("window.dispatchEvent(new CustomEvent('tivibro-listen'))", null) }
+    }
 
     /** Where the player is, as JSON, for the page (app/js/boxvideo.js): kept fresh by [tick]. */
     @Volatile var snapshot = "{\"state\":\"idle\"}"
@@ -124,9 +132,10 @@ class BoxPlayer(private val activity: android.app.Activity, private val root: Fr
         val syncUs = box.optLong("sync", 0L).coerceIn(-5000L, 5000L) * 1000L
         /* Surround the box decodes itself (AAC 7.1 from a Plex movie, Opus, FLAC) as stereo: played as 8 channels of
            PCM on the Shield into a TV, the sound crackled with underruns.  Dolby passed on is untouched. */
-        val stereo = box.optBoolean("stereo", true)
+        // Listening on the phone: always decoded here and mixed to stereo, so ListenTap has the sound to send.
+        val stereo = box.optBoolean("stereo", true) || ListenTap.on
         val shaping = BoxSound.wanted(fx)
-        val decodeHere = shaping || !box.optBoolean("pass", true)
+        val decodeHere = shaping || !box.optBoolean("pass", true) || ListenTap.on
         /* The box's decoders first; sound the box can't decode goes to the receiver as it is (passthrough), as the box's
            audio settings allow.  With dialogue boost or night mode on, the sound is decoded here instead (no
            passthrough), so the box's audio effects can shape it (BoxSound). */
@@ -135,16 +144,25 @@ class BoxPlayer(private val activity: android.app.Activity, private val root: Fr
             override fun buildAudioSink(context: android.content.Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink? {
                 // Decoded surround to stereo (stereo on): before, unless the page asks for every channel.
                 val b = DefaultAudioSink.Builder(context).setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-                if (stereo) b.setAudioProcessors(arrayOf(downmix()))
+                // Last in the chain: the copy for Listen on the phone (ListenTap; nothing is copied while no one listens).
+                b.setAudioProcessors(if (stereo) arrayOf(downmix(), ListenTap.tee()) else arrayOf(ListenTap.tee()))
                 if (decodeHere) b.setAudioCapabilities(AudioCapabilities.DEFAULT_AUDIO_CAPABILITIES)
                 val sink: AudioSink? = b.build()
                 /* Audio sync (the page's Audio sync, ms, sound later when positive): the picture follows the sound's
                    clock, so the clock is reported that much ahead and the picture shows that much sooner against the
                    sound.  Works for passed-on Dolby too, which the WebView can't play to move. */
-                return if (syncUs == 0L || sink == null) sink else object : ForwardingAudioSink(sink) {
+                /* Listen on the phone too (ListenTap): the media time of the sound going in, and where the box's own
+                   sound is playing, so the copy goes to the phone in step with the picture. */
+                return if (sink == null) sink else object : ForwardingAudioSink(sink) {
+                    override fun handleBuffer(buffer: java.nio.ByteBuffer, presentationTimeUs: Long, encodedAccessUnitCount: Int): Boolean {
+                        ListenTap.inUs = presentationTimeUs
+                        return super.handleBuffer(buffer, presentationTimeUs, encodedAccessUnitCount)
+                    }
                     override fun getCurrentPositionUs(sourceEnded: Boolean): Long {
                         val p = super.getCurrentPositionUs(sourceEnded)
-                        return if (p == AudioSink.CURRENT_POSITION_NOT_SET) p else (p + syncUs).coerceAtLeast(0)
+                        if (p == AudioSink.CURRENT_POSITION_NOT_SET) return p
+                        ListenTap.playedUs = p
+                        return if (syncUs == 0L) p else (p + syncUs).coerceAtLeast(0)
                     }
                 }
             }
@@ -178,6 +196,7 @@ class BoxPlayer(private val activity: android.app.Activity, private val root: Fr
         p.setVideoSurfaceView(sv)
         web.setBackgroundColor(Color.TRANSPARENT)
         player = p; surface = sv; error = ""; errorCode = 0; cues = emptyList(); ccPicked = false; textPick = ""
+        applyVolume()                     // quiet from the start while the sound goes to a phone
         /* No subtitle track until the page picks one (boxvideo.js texts) or captions turn up (pickCaptions): Media3
            would otherwise turn on a stream's DEFAULT subtitles by itself, which the page doesn't show (seen on the Shield). */
         p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()
@@ -220,7 +239,9 @@ class BoxPlayer(private val activity: android.app.Activity, private val root: Fr
     fun seek(sec: Double) { player?.seekTo((sec * 1000).toLong().coerceAtLeast(0)); tick() }
     fun rate(r: Float) { player?.playbackParameters = PlaybackParameters(r.coerceIn(0.25f, 4f)); tick() }
     // A channel's own volume (0 to 1), below the box's: the page's offset for a channel that's louder than the rest.
-    fun volume(v: Float) { player?.volume = v.coerceIn(0f, 1f) }
+    fun volume(v: Float) { wantVolume = v.coerceIn(0f, 1f); applyVolume() }
+    // The page's volume, or none while the sound goes to a phone instead (the copy is taken before the volume).
+    private fun applyVolume() { player?.volume = if (ListenTap.on) 0f else wantVolume }
 
     /** Stops and lets the box's decoders go; the WebView covers the screen again. */
     fun stop() {

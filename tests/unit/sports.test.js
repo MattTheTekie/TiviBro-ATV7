@@ -126,6 +126,8 @@ ok('a final is not a close game', !SportsLive._close({ lg: 'nba', state: 'post',
   const prog = (t, s, e) => ({ t, s, e, d: '' });
   const abc = ch('1695 ABC | DETROIT | WXYZ', 'g2'), cbsDet = ch('CBS 62 | DETROIT | WWJ', 'g2'), cbsCle = ch('CBS 19 CLEVELAND', 'g2'), fox = ch('FOX 13 SEATTLE', 'g2'), nbc = ch('NBC 4 NEW YORK', 'g2'), foxNews = ch('FOX NEWS CHANNEL', 'g1'), nbcs = ch('NBC SPORTS CHICAGO', 'g1');
   const L = (c, t, s, e) => Sports.listingGame(c, prog(t, s, e));
+  ok('Europe\'s big soccer leagues, as listings and on ESPN\'s soccer board (discussion #414)', Sports.listingLeague('LaLiga: Live') === 'laliga' && Sports.listingLeague('Serie A') === 'seriea' && Sports.listingLeague('Bundesliga live') === 'bundesliga' && Sports.listingLeague('Ligue 1') === 'ligue1' &&
+    ['laliga', 'seriea', 'bundesliga', 'ligue1'].every((id) => Sports.league(id) && /^soccer\//.test(Sports.league(id).path)));
   ok('a league-only title is a listing to look up; one naming the game is not', Sports.listingLeague('Live: NFL Football') === 'nfl' && Sports.listingLeague('College Football') === 'ncaaf' && Sports.listingLeague('NFL Football: Bears at Lions') === '' && Sports.listingLeague('Bears vs Lions') === '');
   ok('local network stations by name, not the networks\' cable channels', Sports._localNet(abc) === 'abc' && Sports._localNet(cbsDet) === 'cbs' && Sports._localNet(fox) === 'fox' && Sports._localNet(foxNews) === '' && Sports._localNet(nbcs) === '');
   const one = L(nbc, 'NFL Football', t0 + 4 * 3600e3 - 15 * 60000, t0 + 7.5 * 3600e3);
@@ -135,6 +137,14 @@ ok('a final is not a close game', !SportsLive._close({ lg: 'nba', state: 'post',
   const home = L(cbsDet, 'NFL Football', t0, t0 + 3 * 3600e3);
   ok('several on CBS at once: the one with the station\'s own city', home && home.id === 'n2', home && home.id);
   ok('several on CBS and none from the station\'s city: no guess', L(cbsCle, 'NFL Football', t0, t0 + 3 * 3600e3) === null);
+  // The description names the game (FOX 2 Detroit, Dec 13: "The Seahawks host the Giants..."), past opponents beside it.
+  const dsc = Sports.listingGame(cbsCle, { t: 'NFL Football', s: t0 + 60000, e: t0 + 3 * 3600e3, d: 'The Bengals host the Saints in NFL regular-season play.  Cincinnati comes off a rout of Dallas.' });
+  ok('several on CBS: the one the description names', dsc && dsc.id === 'n1', dsc && dsc.id);
+  // A national channel's league-only listing: the one game ESPN says that network shows then.
+  Sports._store.nfl[Sports.dayKey(0)].games.push(ng('n5', det, sea, 'ESPN', t0 + 8 * 3600e3));
+  const espnCh = ch('US| ESPN HD', 'g1');
+  const mnf = Sports.listingGame(espnCh, { t: 'NFL Football', s: t0 + 8 * 3600e3 - 30 * 60000, e: t0 + 11 * 3600e3, d: '' });
+  ok('a national channel: its network\'s one game then', mnf && mnf.id === 'n5', mnf && mnf.id);
   ok('a network with no game then, or another league\'s title: nothing', L(abc, 'NFL Football', t0, t0 + 3 * 3600e3) === null && L(fox, 'NBA Basketball', t0, t0 + 3 * 3600e3) === null);
   ok('the pregame show before the window is not the game', L(fox, 'NFL Football', t0 - 3 * 3600e3, t0 - 30 * 60000) === null);
   // 4. Another copy of the same station names the game then (Bob, Dec 1: borrow it): Cleveland's other CBS copy says
@@ -152,6 +162,40 @@ ok('a final is not a close game', !SportsLive._close({ lg: 'nba', state: 'post',
     Library.data.channels = chans; Library.find = f0;
   }
   Store.settings.sportsLeagues = was;
+}
+// Soccer in the guide (discussion #414): ESPN's "Celta Vigo" at "Espanyol" names only ESPN Deportes and ESPN+,
+// a Spanish guide's DAZN LaLiga has "DIRECTO Jornada 16: Espanyol - Celta T26/27".  Found by both clubs' names, any
+// accent, a word of the club's own; a highlights show and a game at another time are not it.
+{
+  const t0 = Math.floor((Date.now() + 3600e3) / 60000) * 60000;
+  const club = (id, name, abbr, ha) => ({ homeAway: ha, score: '0', team: { id, displayName: name, shortDisplayName: name, location: name, abbreviation: abbr } });
+  const sev = (id, a, h, at) => ({ id, date: new Date(at).toISOString(), name: a.team.displayName + ' at ' + h.team.displayName, competitions: [{ status: { type: { state: 'pre' } }, competitors: [a, h], broadcasts: [{ names: ['ESPN Deportes', 'ESPN+'] }] }] });
+  const lgL = Sports.league('laliga');
+  const celta = Sports._game(lgL, sev('s1', club('85', 'Celta Vigo', 'CEL', 'away'), club('88', 'Espanyol', 'ESP', 'home'), t0));
+  const atl = Sports._game(lgL, sev('s2', club('1068', 'Atlético Madrid', 'ATM', 'away'), club('243', 'Real Sociedad', 'RSO', 'home'), t0));
+  const rm = Sports._game(lgL, sev('s3', club('86', 'Real Madrid', 'RMA', 'away'), club('244', 'Real Betis', 'BET', 'home'), t0 + 86400e3));
+  const dazn = ch('ES: DAZN LALIGA FHD', 'g1'), movi = ch('ES: M+ LALIGA', 'g1'), other = ch('ES: DAZN LALIGA 2', 'g1'), bar = ch('ES: LALIGA TV BAR', 'g1'), mag = ch('ES: GOL PLAY', 'g1');
+  const list = chans.concat([dazn, movi, other, bar, mag]), f0 = Library.find;
+  Library.data.channels = list; Library.find = k => list.find(c => c.k === k);
+  progs[dazn.k] = [{ t: 'DIRECTO Jornada 16: Espanyol - Celta T26/27 · LALIGA EA SPORTS', s: t0, e: t0 + 2 * 3600e3 }];
+  progs[movi.k] = [{ t: 'LALIGA: Real Sociedad - Atlético de Madrid', s: t0 - 15 * 60000, e: t0 + 2 * 3600e3 }];
+  progs[other.k] = [{ t: 'Resumen: Espanyol - Celta', s: t0, e: t0 + 3600e3 }, { t: 'Real Madrid - Real Betis', s: t0, e: t0 + 2 * 3600e3 }];
+  progs[bar.k] = [{ t: 'LALIGA EA SPORTS: Jornada 16', s: t0, e: t0 + 2 * 3600e3 }];
+  progs[mag.k] = [{ t: 'LaLiga Highlights', s: t0, e: t0 + 3600e3 }];
+  const wasL = Store.settings.sportsLeagues; Store.settings.sportsLeagues = ['laliga'];
+  Sports._store.laliga = {}; Sports._store.laliga[Sports.dayKey(0)] = { at: Date.now(), games: [celta, atl, rm] };
+  const cc = Sports.channels(celta);
+  ok('soccer: the guide naming both clubs finds the game', cc.length && cc[0].c.k === dazn.k && cc[0].how === 'guide', cc.map(x => x.c.n + ':' + x.how));
+  ok('soccer: a highlights show is not the game', !cc.some(x => x.c.k === other.k));
+  const lgRow = cc.find(x => x.c.k === bar.k);
+  ok('a programme naming only the league then: offered last', lgRow && lgRow.how === 'league' && cc.indexOf(lgRow) > cc.findIndex(x => x.c.k === dazn.k), cc.map(x => x.c.n + ':' + x.how));
+  ok('a show about the league is not the game', !cc.some(x => x.c.k === mag.k));
+  const ca = Sports.channels(atl);
+  ok('soccer: names written another way, with accents ("Atlético de Madrid")', ca.some(x => x.c.k === movi.k), ca.map(x => x.c.n));
+  ok('soccer: a game tomorrow is not the same clubs\' listing today', !Sports.channels(rm).some(x => x.c.k === other.k));
+  ok('soccer: "Real" alone names no club', Sports._soccerKeys(rm.teams[0], rm.teams[1]).indexOf('real') < 0, Sports._soccerKeys(rm.teams[0], rm.teams[1]));
+  delete progs[dazn.k]; delete progs[movi.k]; delete progs[other.k]; delete progs[bar.k]; delete progs[mag.k]; delete Sports._store.laliga; Store.settings.sportsLeagues = wasL;
+  Library.data.channels = chans; Library.find = f0;
 }
 // College boards ask for every top-division game: without groups, ESPN's college football board held only ranked
 // and featured games, so an unranked team's game never reached My teams.

@@ -76,14 +76,14 @@ var SportsLive = (function () {
   }
 
   /* ---------- alerts for your teams ---------- */
-  var LATE = { nfl: [4, 300, 8], ncaaf: [4, 300, 8], nba: [4, 180, 6], wnba: [4, 180, 6], ncaab: [2, 180, 6], nhl: [3, 300, 1], mlb: [9, 0, 2], mls: [2, 0, 1], epl: [2, 0, 1], ucl: [2, 0, 1] };
+  var LATE = { nfl: [4, 300, 8], ncaaf: [4, 300, 8], nba: [4, 180, 6], wnba: [4, 180, 6], ncaab: [2, 180, 6], nhl: [3, 300, 1], mlb: [9, 0, 2], mls: [2, 0, 1], epl: [2, 0, 1], ucl: [2, 0, 1], laliga: [2, 0, 1], seriea: [2, 0, 1], bundesliga: [2, 0, 1], ligue1: [2, 0, 1] };
   function secs(clock) { var m = /^(\d+):(\d+)/.exec(clock || ''); return m ? +m[1] * 60 + +m[2] : /^\d+(\.\d+)?$/.test(clock || '') ? +clock : 9999; }
   // Close and nearly over: the last period with little time left (soccer: the 80th minute on), a small margin.
   function close(g) {
     var r = LATE[g.lg], a = g.teams[0], h = g.teams[1];
     if (!r || g.state !== 'in' || a.score == null || h.score == null) return false;
     if (Math.abs(a.score - h.score) > r[2]) return false;
-    if (/^(mls|epl|ucl)$/.test(g.lg)) { var min = parseInt(g.clock, 10); return g.period >= 2 && min >= 80; }
+    if (/^(mls|epl|ucl|laliga|seriea|bundesliga|ligue1)$/.test(g.lg)) { var min = parseInt(g.clock, 10); return g.period >= 2 && min >= 80; }
     if (g.lg === 'mlb') return g.period >= 9;
     return g.period >= r[0] && secs(g.clock) <= r[1];
   }
@@ -159,9 +159,21 @@ var SportsLive = (function () {
     setTimeout(function () { var mt = document.getElementById('modalTitle'); if (UI.modalOpen && mt && mt.textContent.indexOf(T(title)) >= 0) UI.close(); }, 15000);
   }
 
+  /* The game on the channel playing (fullscreen or in the guide's window, field.js): its league read every 30 seconds,
+     so the field can be shown as it stood when the picture was live (Sports keeps what ESPN said for a few minutes).
+     Only fullscreen at first, and in the guide's window the field never came. */
+  function keepWatched() {
+    if (Views.mode !== 'live' || !Views.playing || typeof Field === 'undefined' || typeof Epg === 'undefined') return;
+    var nn = Epg.nowNext(Views.playing), g = nn && nn.now ? Field.gameFor(Views.playing, nn.now) : null;
+    var lg = g && Sports.league(g.lg);
+    if (g && g.state === 'in' && lg && /^football\//.test(lg.path || '')) Sports.refreshToday([g.lg], false);
+    // Hockey and basketball: the score from the league's board and the shots from the game's summary (arena.js).
+    if (g && g.state === 'in' && typeof Arena !== 'undefined' && Arena.kind(g)) { Sports.refreshToday([g.lg], false); Arena.want(g); }
+  }
   function tick() {
     if (document.hidden) return;
     try {
+      keepWatched();
       var mine = typeof Teams !== 'undefined' && Teams.followed().length;
       if (barOn() && mine && watching()) Sports.refreshToday(Sports.followedLeagues(), false).then(lookBar);
       else hideBug();

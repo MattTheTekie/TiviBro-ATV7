@@ -31,6 +31,11 @@ var Sports = (function () {
     { id: 'mls', name: 'MLS', path: 'soccer/usa.1', team: 'mls' },
     { id: 'epl', name: 'Premier League', short: 'EPL', path: 'soccer/eng.1' },
     { id: 'ucl', name: 'Champions League', short: 'UCL', path: 'soccer/uefa.champions' },
+    // Europe's other big leagues, from the same ESPN soccer scoreboard (discussion #414).
+    { id: 'laliga', name: 'LaLiga', short: 'LaLiga', path: 'soccer/esp.1' },
+    { id: 'seriea', name: 'Serie A', short: 'Serie A', path: 'soccer/ita.1' },
+    { id: 'bundesliga', name: 'Bundesliga', short: 'BUN', path: 'soccer/ger.1' },
+    { id: 'ligue1', name: 'Ligue 1', short: 'L1', path: 'soccer/fra.1' },
     { id: 'f1', name: 'Formula 1', short: 'F1', path: 'racing/f1', race: true, team: 'f1' },
     // Cricket: no single scoreboard, so ESPN's "header" for the sport (every series on now, see cricket()).
     { id: 'cricket', name: 'Cricket', header: 'cricket', team: 'cricket' }
@@ -39,6 +44,11 @@ var Sports = (function () {
   var DEFAULT = ['nfl', 'ncaaf', 'nba', 'nhl', 'mlb'];
   // Cricket shown at first where it's followed most (the TV's language and region: India, Pakistan, the UK...).
   if (/^(hi|ur|bn|si|ta|te|mr|gu|kn|ml|pa)\b|-(in|pk|gb|au|nz|za|lk|bd|jm|tt|bb|af|ie|ae)$/i.test(typeof navigator !== 'undefined' && navigator.language || '')) DEFAULT.push('cricket');
+  // A European league shown at first where its language is spoken (the TV's language): LaLiga in Spanish, and so on.
+  /* There the US leagues start hidden, and that league, the Champions League and the Premier League start shown
+     (and first on Sports): what most there follow.  Blue in Sports shows or hides any of them. */
+  var HOME_LEAGUE = { es: 'laliga', it: 'seriea', de: 'bundesliga', fr: 'ligue1' }[String(typeof navigator !== 'undefined' && navigator.language || '').slice(0, 2).toLowerCase()];
+  if (HOME_LEAGUE) DEFAULT = DEFAULT.filter(function (id) { return id === 'cricket'; }).concat([HOME_LEAGUE, 'ucl', 'epl']);
   var LIVE_MS = 30000, TODAY_MS = 5 * 60000, AHEAD_MS = 60 * 60000, AHEAD_DAYS = 6;
 
   var store = {};          // league id -> { 'YYYYMMDD': { at, games, err } }
@@ -91,6 +101,28 @@ var Sports = (function () {
     if (!id && lg.team !== 'cricket') { var t = Teams.team(lg.team + ':' + o.abbr.toLowerCase()); if (t) id = t.id; }
     return (idCache[key] = id);
   }
+  /* Where the ball is in a football game being played (ESPN's competition.situation, free on the scoreboard): drawn as
+     a field in the info panel, the guide's details and Sports' cards (field.js).  ESPN's yardLine counts from the
+     home team's goal line (checked on live NFL games: DEN at NYJ, "1st & Goal at NYJ 4", is 4; MIA at CHI 30 is 70).
+     null when ESPN says nothing (between quarters, before kickoff) or it isn't football. */
+  /* In the red zone: the team with the ball inside the 20 it attacks (the home team attacks the visitors' goal, yardLine
+     80 and up; the visitors the home goal, 20 and under).  From where the ball is, not ESPN's isRedZone alone: during an
+     official timeout ESPN kept it on with the ball at the offence's own 35 (Chargers at Raiders, Dec 13). */
+  function redZone(s, poss) {
+    if (!poss) return !!s.isRedZone;
+    var yl = +s.yardLine;
+    return poss.home ? yl >= 80 : yl <= 20;
+  }
+  function situation(lg, c, teams) {
+    var s = c.situation;
+    if (!s || s.yardLine == null || !/^football\//.test(lg.path || '')) return null;
+    var poss = null;
+    teams.forEach(function (t) { if (s.possession != null && t.eid === String(s.possession)) poss = t; });
+    var lp = s.lastPlay || {};
+    return { yl: +s.yardLine, down: +s.down || 0, dist: +s.distance || 0, text: s.downDistanceText || '', short: s.shortDownDistanceText || '',
+      at: s.possessionText || '', poss: poss ? poss.abbr : '', homeBall: poss ? !!poss.home : null, red: redZone(s, poss),
+      last: String(lp.text || '').trim(), drive: (lp.drive && lp.drive.description) || '', outs: [num(s.awayTimeouts), num(s.homeTimeouts)] };
+  }
   function game(lg, e) {
     var c = (e.competitions || [])[0] || {}, st = (e.status || c.status || {}), ty = st.type || {};
     var teams = (c.competitors || []).filter(function (t) { return t.team; }).map(function (t) { return team(lg, t); });
@@ -102,7 +134,8 @@ var Sports = (function () {
     // tbd: ESPN has the day but not the time yet (timeValid false: spring training months ahead, set at midnight Eastern).
     return { id: String(e.id), lg: lg.id, s: Date.parse(e.date || c.date) || 0, state: ty.state || 'pre', done: !!ty.completed, tbd: c.timeValid === false,
       detail: ty.shortDetail || ty.detail || '', clock: st.displayClock || '', period: st.period || 0, name: e.name || e.shortName || '',
-      teams: teams, nets: nets, venue: c.venue && c.venue.fullName || '', note: (c.notes || [])[0] && c.notes[0].headline || '' };
+      teams: teams, nets: nets, venue: c.venue && c.venue.fullName || '', note: (c.notes || [])[0] && c.notes[0].headline || '',
+      sit: ty.state === 'in' ? situation(lg, c, teams) : null };
   }
   /* A race weekend (Formula 1, discussion #200): ESPN's event holds each session (practice, qualifying, the sprint,
      the race) as a competition of its own, with its time, state and broadcasters.  One item per session, so the
@@ -171,6 +204,7 @@ var Sports = (function () {
       var list = lg.header ? cricket(lg, j) : lg.race ? [].concat.apply([], (j.events || []).map(function (e) { return race(lg, e); }))
         : (j.events || []).map(function (e) { return game(lg, e); }).filter(function (g) { return g.s && g.teams.length === 2; });
       store[lg.id][key] = { at: Date.now(), games: list };
+      keepSeen(list);
       // Days gone by aren't kept (TiviBro can stay open for days).
       var y = dayKey(-4); Object.keys(store[lg.id]).forEach(function (k) { if (k < y) delete store[lg.id][k]; });
       return store[lg.id][key];
@@ -187,6 +221,29 @@ var Sports = (function () {
     });
     return busy[bk];
   }
+  /* What ESPN said of each game being played over the last few minutes, so the game on the channel you're watching
+     can be shown as it was when the picture you see was live (field.js asWatched): ESPN runs ahead of an IPTV stream,
+     often by half a minute or more, and the field or score would give a play away before it's seen. */
+  var seen = {}, SEEN_MS = 10 * 60000;
+  function keepSeen(list, at) {
+    var now = at || Date.now();
+    list.forEach(function (g) {
+      if (g.state !== 'in' && !(g.state === 'post' && seen[g.id])) return;
+      var h = seen[g.id] || (seen[g.id] = []);
+      h.push({ t: now, g: g });
+      while (h.length && h[0].t < now - SEEN_MS) h.shift();
+    });
+    Object.keys(seen).forEach(function (id) { var h = seen[id]; if (!h.length || h[h.length - 1].t < now - SEEN_MS) delete seen[id]; });
+  }
+  // The oldest answer kept for a game being played, or null.
+  function oldestSeen(g) { var h = g && seen[g.id]; return h && h.length ? h[0].g : null; }
+  // The game as ESPN said it lagMs ago (the newest answer at least that old), or null when nothing that old is kept.
+  function asSeen(g, lagMs, now) {
+    var h = g && seen[g.id], t = (now || Date.now()) - lagMs, out = null;
+    (h || []).forEach(function (x) { if (x.t <= t) out = x.g; });
+    return out;
+  }
+
   /* Today for every league shown and tomorrow (a league with nothing today shows tomorrow), and the week ahead
      for the leagues of the teams you follow (My teams).  Each answer is shown as it comes. */
   // The leagues loaded: the ones shown, and those of the teams you follow (My teams shows them even when their league isn't).
@@ -246,11 +303,54 @@ var Sports = (function () {
     if (lg.race) return raceStandings(lg, force);
     if (!force && c && Date.now() - c.at < ttl) return Promise.resolve(c.v);
     return fetch(BASE + lg.path + '/summary?event=' + encodeURIComponent(g.id), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('ESPN said ' + r.status); return r.json(); }).then(function (j) {
-      var v = readSummary(j);
+      var v = readSummary(j, lg);
       Object.keys(sums).forEach(function (k) { if (Date.now() - sums[k].at > 10 * 60000) delete sums[k]; });
       sums[g.id] = { at: Date.now(), v: v };
       return v;
     }, function (e) { if (typeof Log !== 'undefined') Log.warn('sports', 'Game page not loaded: ' + (e && e.message)); return c ? c.v : null; });
+  }
+  /* The leagues whose plays ESPN places on the ice or the court (arena.js draws them): a hockey rink, a basketball
+     court.  Their game summary carries a position for each shot. */
+  var ARENA = { nhl: 'rink', nba: 'court', wnba: 'court' };
+  /* A summary's shots, oldest first, the last 300: k 'goal', 'shot' or 'miss' on a rink (x -100..100 along it, y
+     -42.5..42.5 across, feet from centre ice), or made and v (points) on a court (x 0..50 across, y feet from the
+     baseline the team attacks); h the home team's, p the period, c its clock, t ESPN's words, w when it happened (for
+     the delay to the picture), pp a power play's words.  Free throws come with no place and are left out. */
+  function readPlays(j, kind, comp) {
+    var home = {};
+    (comp.competitors || []).forEach(function (t) { if (t.team) home[String(t.team.id)] = t.homeAway === 'home'; });
+    var out = [];
+    (j.plays || []).forEach(function (p) {
+      var c = p.coordinate, tm = p.team && String(p.team.id);
+      if (!c || tm == null || !(tm in home)) return;
+      var x = +c.x, y = +c.y, ty = p.type && p.type.text || '';
+      var o = { h: home[tm], x: x, y: y, p: p.period && +p.period.number || 0, c: p.clock && p.clock.displayValue || '', t: String(p.text || ''), w: Date.parse(p.wallclock || '') || 0 };
+      if (kind === 'rink') {
+        if (!(Math.abs(x) <= 100 && Math.abs(y) <= 43)) return;
+        o.k = ty === 'Goal' ? 'goal' : ty === 'Shot' ? 'shot' : /^(Missed|Blocked)/.test(ty) ? 'miss' : '';
+        if (!o.k) return;
+        // A blocked shot is the blocking team's play at ESPN ("Mason Lohrei shot blocked by Jordan Staal": Carolina's):
+        // it's drawn as the shooter's.
+        if (/^Blocked/.test(ty)) o.h = !o.h;
+        var st = p.strength && (p.strength.text || p.strength.abbreviation) || '';
+        if (/power ?play/i.test(st)) o.pp = st;
+      } else {
+        if (!p.shootingPlay || !(x >= 0 && x <= 50 && y >= 0 && y <= 94)) return;
+        o.made = !!p.scoringPlay; o.v = +p.scoreValue || 0;
+      }
+      out.push(o);
+    });
+    return out.slice(-300);
+  }
+  // The shots kept for game g (summary()), or null when none were read; and reading them again when they're old.
+  function plays(g) { var c = g && sums[g.id]; return c && c.v && c.v.plays || null; }
+  var playsAsked = {};
+  function playsSoon(g, maxAge) {
+    if (!g || !ARENA[g.lg] || g.state !== 'in' || playsAsked[g.id]) return;
+    var c = sums[g.id];
+    if (c && Date.now() - c.at < (maxAge || LIVE_MS)) return;
+    playsAsked[g.id] = 1;
+    summary(g, true).then(function () { delete playsAsked[g.id]; changed(); }, function () { delete playsAsked[g.id]; });
   }
   /* A race league's page: the drivers' and the teams' championship, as the standings of a game's page are drawn
      (.../apis/v2/sports/racing/f1/standings), kept an hour. */
@@ -276,7 +376,7 @@ var Sports = (function () {
   }
   /* Reads ESPN's game summary into the box score (each team's line by period), the leaders, the venue and the
      standings. */
-  function readSummary(j) {
+  function readSummary(j, lg) {
     var comp = j.header && j.header.competitions && j.header.competitions[0] || {};
     var lines = (comp.competitors || []).map(function (t) {
       return { abbr: t.team && t.team.abbreviation || '', home: t.homeAway === 'home', score: t.score, periods: (t.linescores || []).map(function (l) { return l.displayValue != null ? l.displayValue : l.value; }) };
@@ -296,12 +396,31 @@ var Sports = (function () {
       }) };
     }).filter(function (gr) { return gr.rows.length; });
     var info = j.gameInfo || {};
-    return { lines: lines, leaders: leaders, standings: groups, venue: info.venue && info.venue.fullName || '', city: info.venue && info.venue.address ? [info.venue.address.city, info.venue.address.state].filter(Boolean).join(', ') : '' };
+    return { plays: lg && ARENA[lg.id] ? readPlays(j, ARENA[lg.id], comp) : null, lines: lines, leaders: leaders, standings: groups, venue: info.venue && info.venue.fullName || '', city: info.venue && info.venue.address ? [info.venue.address.city, info.venue.address.state].filter(Boolean).join(', ') : '' };
   }
 
-  /* ---------- the game on a channel (so the corner never repeats the game you're watching) ----------
-     What's on now names two teams (the guide, or an event channel's name), or the channel is a network ESPN says
-     shows a game being played.  Only games loaded already (refreshToday). */
+  /* ---------- the game on a channel ---------- */
+  /* The game a programme names by its teams ("New York Giants at Seattle Seahawks" on a team's channel, "Los Angeles
+     Chargers @ Las Vegas Raiders" on a league pass), whoever you follow: a loaded game with both teams, starting
+     between 15 minutes before the programme and its end.  null when the title doesn't name two teams. */
+  function gameNamed(c, p) {
+    if (!c || !p || !p.t || typeof Teams === 'undefined' || !Teams.named) return null;
+    var ids = Teams.named(p.t, c.n, Teams.all(), true).map(function (x) { return x.id; });
+    if (ids.length < 2) return null;
+    var best = null;
+    all().forEach(function (g) {
+      if (best || g.teams.length !== 2 || g.s < p.s - 15 * 60000 || g.s >= p.e) return;
+      if (g.teams.every(function (x) { return x.id && ids.indexOf(x.id) >= 0; })) best = g;
+    });
+    // Its league's board not read today yet (no Sports screen opened, nobody followed): read now, and the guide is
+    // drawn again when it comes (changed()).
+    var lg = String(ids[0]).split(':')[0], now = Date.now();
+    if (!best && BY[lg] && p.s < now + 12 * 3600e3 && p.e > now - 3600e3) boardSoon(lg);
+    return best;
+  }
+  /* The game on a channel now (so the score corner never repeats the game you're watching): what's on now names two
+     teams (the guide, or an event channel's name), or the channel is a network ESPN says shows a game being played.
+     Only games loaded already (refreshToday). */
   function gameOn(c) {
     if (!c) return null;
     var now = Date.now(), list = all().filter(function (g) { return g.state === 'in' || (g.state === 'pre' && g.s < now + 15 * 60000) || (g.state === 'post' && g.s > now - 5 * 3600e3 && now - g.s < 4 * 3600e3); });
@@ -325,7 +444,9 @@ var Sports = (function () {
     var bestR = Infinity;
     list.forEach(function (g) {
       if (g.state !== 'in') return;
-      channels(g).forEach(function (x) { if (x.c.k === c.k && x.r < bestR) { bestR = x.r; best = g; } });
+      // A programme naming only the league says which game only when that league has one game on.
+      var many = list.filter(function (o) { return o.lg === g.lg && o.state === 'in'; }).length > 1;
+      channels(g).forEach(function (x) { if (x.c.k === c.k && x.r < bestR && !(x.how === 'league' && many)) { bestR = x.r; best = g; } });
     });
     if (best) return best;
     var b = bare(Library.name(c));
@@ -347,7 +468,8 @@ var Sports = (function () {
           one with a team from the station's own city ("CBS | DETROIT"), else the game another copy of the same
           station names then (borrowed), else none, never a guess. */
   var LISTING = [[/\bnfl\b/, 'nfl'], [/\b(college|ncaa) football\b|\bncaaf\b|\bcfb\b/, 'ncaaf'], [/\bwnba\b/, 'wnba'], [/\bnba\b/, 'nba'],
-    [/\b(college|ncaa|men'?s college) basketball\b|\bncaab\b/, 'ncaab'], [/\bnhl\b/, 'nhl'], [/\bmlb\b/, 'mlb'], [/\bmls\b/, 'mls'], [/\bpremier league\b/, 'epl'], [/\bchampions league\b/, 'ucl']];
+    [/\b(college|ncaa|men'?s college) basketball\b|\bncaab\b/, 'ncaab'], [/\bnhl\b/, 'nhl'], [/\bmlb\b/, 'mlb'], [/\bmls\b/, 'mls'], [/\bpremier league\b/, 'epl'], [/\bchampions league\b/, 'ucl'],
+    [/\bla ?liga\b/, 'laliga'], [/\bserie a\b/, 'seriea'], [/\bbundesliga\b/, 'bundesliga'], [/\bligue 1\b/, 'ligue1']];
   // A title that names only its league ("NFL Football", "Live: NBA Basketball", "College Football 2026"): the league id, else ''.
   function listingLeague(t) {
     t = String(t || '').toLowerCase();
@@ -389,23 +511,71 @@ var Sports = (function () {
     listingMemo[key] = g ? g.id : '';
     return g;
   }
+  /* The game you said a channel carries (pin, from Hold OK > Which game is this?, or watching it from a game's page),
+     for that game's length: a station with two network games on and neither team local ("Live: NFL Football" on
+     FOX 2 Detroit during FOX's late doubleheader) can't be told apart otherwise. */
+  var pins = {};
+  function pin(c, g) {
+    if (!c || !g) return;
+    pins[c.k] = { id: g.id, until: (g.s || Date.now()) + 5 * 3600e3 };
+    listingMemo = {}; changed();
+  }
+  function pinned(c, games) {
+    var x = c && pins[c.k];
+    if (!x) return null;
+    if (Date.now() > x.until) { delete pins[c.k]; return null; }
+    return games.filter(function (g) { return g.id === x.id; })[0] || null;
+  }
+  /* The games a league-only listing could be when it can't be told which (the network has more than one on then): for
+     Hold OK > Which game is this?.  Empty when there's one or none. */
+  function listingChoices(c, p) {
+    var lg = p && listingLeague(p.t), net = c && localNet(c);
+    if (!lg || !net) return [];
+    var on = all().filter(function (g) { return g.lg === lg && g.teams.length === 2 && g.s >= p.s - 15 * 60000 && g.s < p.e && g.nets.some(function (n) { return squash(n) === net; }); });
+    return on.length > 1 ? on : [];
+  }
+  /* The one game of games whose two teams a programme's description names, or null (none, or several: a description
+     also names past opponents, "...comes off a 36-10 rout of Dallas", but those rarely make a game on now). */
+  function byDesc(c, p, games) {
+    var d = p.d || (typeof Epg !== 'undefined' && Epg.desc ? Epg.desc(c, p) : '') || '';
+    if (!d || typeof Teams === 'undefined' || !Teams.named) return null;
+    var ids = Teams.named(String(d), c.n, Teams.all(), true).map(function (x) { return x.id; });
+    if (ids.length < 2) return null;
+    var hit = games.filter(function (g) { return g.teams.length === 2 && g.teams.every(function (x) { return x.id && ids.indexOf(x.id) >= 0; }); });
+    return hit.length === 1 ? hit[0] : null;
+  }
+  // The games of games on the national network channel c is (ESPN, NFL Network, FS1...: NETS), by its name.
+  function onNational(c, games) {
+    var b = bare(Library.name(c));
+    if (!b) return [];
+    return games.filter(function (g) { return g.nets.some(function (n) { var w = NETS[squash(n)] || NETS[squash(n).replace(/hd$/, '')]; return w && w.indexOf(b) >= 0; }); });
+  }
   // listingGame's search: the steps above, in order.
   function findListing(c, p, lg) {
     var games = all().filter(function (g) { return g.lg === lg && g.teams.length === 2 && g.s >= p.s - 15 * 60000 && g.s < p.e; });
     if (!games.length) return null;
+    var mine = pinned(c, games);
+    if (mine) return mine;
     var best = null, bestR = Infinity;
     games.forEach(function (g) {
       channels(g).forEach(function (x) {
         if (x.c.k !== c.k || x.r >= bestR) return;
+        if (x.how === 'league' && games.length > 1) return;            // naming only the league: one of several
         if (x.p && !(x.p.s < p.e && x.p.e > p.s)) return;              // another listing on this channel
         best = g; bestR = x.r;
       });
     });
     if (best) return best;
     var net = localNet(c);
-    if (!net) return null;
-    var on = games.filter(function (g) { return g.nets.some(function (n) { return squash(n) === net; }); });
+    var on = net ? games.filter(function (g) { return g.nets.some(function (n) { return squash(n) === net; }); }) : [];
     if (on.length === 1) return on[0];
+    // The description names the game ("The Seahawks host the Giants in NFL regular-season play", FOX 2 Detroit during
+    // FOX's late doubleheader): the one game of those it could be with both its teams named.
+    var told = byDesc(c, p, on.length ? on : games);
+    if (told) return told;
+    // A national channel ("NFL Monday Night Football" on ESPN, a game on NFL Network, FS1 or TNT): the one game ESPN
+    // says that network shows then.
+    if (!net) { var natl = onNational(c, games); if (natl.length === 1) return natl[0]; }
     if (on.length < 2) return null;
     var where = squash(Library.name(c) + ' ' + (Library.groupName ? Library.groupName(c.g) : ''));
     var home = on.filter(function (g) { return g.teams.some(function (t) { var l = squash(t.loc); return l.length > 3 && where.indexOf(l) >= 0; }); });
@@ -569,7 +739,7 @@ var Sports = (function () {
       listingMemo = {}; changed();
     }, 500);
   }
-  /* [{ c, p, how: 'guide' | 'net', net }] for a game, best first: the guide naming both teams, then one team at
+  /* [{ c, p, how: 'guide' | 'net' | 'league', net }] for a game, best first: the guide naming both teams, then one team at
      the right time, then the networks ESPN names.  A Favorite comes first among equals. */
   function channels(g) {
     if (!g || typeof Library === 'undefined' || !Library.data.channels.length) return [];
@@ -667,6 +837,92 @@ var Sports = (function () {
       if (r.p.s <= g.s + 10 * 60000 && r.p.e > g.s) add(chanOf(r.key), r.p, 'net', 2);
     });
   }
+  /* ---------- soccer in the guide ----------
+     My teams doesn't know Europe's clubs, and ESPN names US broadcasters for their games (ESPN+, ESPN Deportes),
+     not the channels that show them where the leagues are followed (DAZN, Movistar, Sky, Canal+).  So a game is
+     found in the guide itself: a programme at the game's time naming both clubs, the way a European guide writes
+     them ("DIRECTO Jornada 16: Espanyol - Celta T26/27" for ESPN's Celta Vigo at Espanyol). */
+  var SOCCER = { epl: 1, ucl: 1, laliga: 1, seriea: 1, bundesliga: 1, ligue1: 1 };
+  // Words that don't tell one club from another on their own ("Real" Madrid, "Athletic" Club, "Borussia" Dortmund).
+  var CLUB_WORD = /^(fc|cf|ac|afc|sc|ssc|as|ss|us|rc|rcd|cd|ud|sd|ca|og|ogc|club|de|del|di|la|le|el|real|city|united|utd|town|sporting|athletic|atletico|deportivo|union|olympique|borussia|sv|vfb|vfl|tsg|fsv|hellas|racing|stade|saint|st|hotspur|albion|wanderers|rovers|calcio|and|the|1)$/;
+  var SOCCER_NOT = / (highlights|resumen|resumenes|replay|repeticion|reprise|review|preview|previa|magazine|goles|gol|news|noticias) /;
+  // Lower case without accents, words between spaces: " atletico madrid ".
+  function snorm(t) {
+    var x = String(t || '').toLowerCase();
+    if (x.normalize) x = x.normalize('NFKD').replace(/[̀-ͯ]/g, '');
+    return ' ' + x.replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+  }
+  /* The ways a guide may name a club: its names as ESPN writes them, those without the words every club has, and
+     each word of its own of four letters or more ("celta", "vigo") that the other side's names don't have too. */
+  function clubKeys(t, other) {
+    var own = [t.full, t.name, t.loc].map(function (n) { return snorm(n).trim(); }).filter(Boolean), out = own.slice();
+    var theirs = ' ' + [other.full, other.name, other.loc].map(snorm).join(' ') + ' ';
+    own.forEach(function (n) {
+      var w = n.split(' '), keep = w.filter(function (x) { return !CLUB_WORD.test(x); });
+      if (keep.length && keep.length < w.length) out.push(keep.join(' '));
+      keep.forEach(function (x) { if (x.length >= 4 && theirs.indexOf(' ' + x + ' ') < 0) out.push(x); });
+    });
+    return out.filter(function (x, i, a) { return x && a.indexOf(x) === i; });
+  }
+  // A key as a quick test on a title as written: any accent on its letters, whole words.
+  function accentRx(k) {
+    var cls = { a: '[aáàâäã]', e: '[eéèêë]', i: '[iíìîï]', o: '[oóòôöõø]', u: '[uúùûü]', n: '[nñ]', c: '[cç]', s: '[sß]' };
+    return k.split('').map(function (ch) { return ch === ' ' ? '\\W+' : cls[ch] || ch; }).join('');
+  }
+  /* The guide's programmes for today's and tomorrow's soccer games (not over): game id -> [{ key, p }].  Looked
+     for once for every such game (one pass through the guide), kept with the other guide finds (chanCache). */
+  function soccerGuide() {
+    // Looked for again with a new board (a league read after the guide was looked through).
+    var cc = chanCache, nb = boardsNow().length;
+    if (cc && cc.soccer && cc.soccerN === nb) return cc.soccer;
+    var out = {}, now = Date.now();
+    if (cc) cc.soccerN = nb;
+    if (typeof Epg === 'undefined' || !Epg.search) return out;
+    var games = all().filter(function (g) { return SOCCER[g.lg] && g.teams.length === 2 && g.s < now + 36 * 3600e3 && (g.state !== 'post' || g.s > now - 4 * 3600e3); });
+    if (!games.length) { if (cc) cc.soccer = out; return out; }
+    var keys = {}, all_ = [];
+    games.forEach(function (g) {
+      keys[g.id] = [clubKeys(g.teams[0], g.teams[1]), clubKeys(g.teams[1], g.teams[0])];
+      keys[g.id].forEach(function (l) { l.forEach(function (k) { if (all_.indexOf(k) < 0) all_.push(k); }); });
+    });
+    var quick = new RegExp('(^|[^a-z0-9])(' + all_.map(accentRx).join('|') + ')(?![a-z0-9])', 'i');
+    var has = function (n, l) { return l.some(function (k) { return n.indexOf(' ' + k + ' ') >= 0; }); };
+    Epg.search(function (t) { return quick.test(t); }, 3000, now).forEach(function (r) {
+      if (r.p.e < now - 4 * 3600e3 || r.p.s > now + 36 * 3600e3) return;
+      var n = snorm(r.p.t);
+      if (SOCCER_NOT.test(n)) return;
+      games.forEach(function (g) {
+        if (atMatch(g, r.p) && has(n, keys[g.id][0]) && has(n, keys[g.id][1])) (out[g.id] || (out[g.id] = [])).push(r);
+      });
+    });
+    if (cc) cc.soccer = out;
+    return out;
+  }
+  /* ---------- a programme naming only the league ----------
+     A channel abroad often lists a game by its league alone: "NFL: Sunday Night Football", "NHL Live", "Bundesliga:
+     Konferenz", "LALIGA EA SPORTS" (discussion #414).  Such a programme on at a game's time may be that game, or the
+     league's other games then (a "Konferenz" shows them all), so it's offered after the channels that name the game
+     and the networks ESPN names.  Not shows about the league (highlights, magazines, previews).  One pass through the
+     guide, kept with the other guide finds (chanCache), redone with a new board. */
+  var LEAGUE_NOT = /highlight|magazin|magazine|preview|review|recap|replay|rewind|classic|news|noticias|nachrichten|resumen|r[eé]sum[eé]|zusammenfassung|total access|countdown|tonight|talk|podcast|draft|fantasy|insider|inside the|top 10|best of|vorschau|previa|analys/i;
+  function leagueGuide() {
+    var cc = chanCache, nb = boardsNow().length;
+    if (cc && cc.byLeague && cc.byLeagueN === nb) return cc.byLeague;
+    var out = {}, now = Date.now();
+    if (cc) cc.byLeagueN = nb;
+    if (typeof Epg === 'undefined' || !Epg.search) return out;
+    var want = {}; all().forEach(function (g) { if (g.teams.length === 2 && g.state !== 'post') want[g.lg] = 1; });
+    if (!Object.keys(want).length) { if (cc) cc.byLeague = out; return out; }
+    Epg.search(function (t) { var lg = listingLeague(t); return !!lg && want[lg] && !LEAGUE_NOT.test(t); }, 2000, now).forEach(function (r) {
+      if (r.p.e < now - 4 * 3600e3 || r.p.s > now + 36 * 3600e3) return;
+      (out[listingLeague(r.p.t)] || (out[listingLeague(r.p.t)] = [])).push(r);
+    });
+    if (cc) cc.byLeague = out;
+    return out;
+  }
+  /* A game's channels, best first (channels() keeps them): the guide naming both teams (0), one team (1), the networks
+     ESPN names (2), a programme naming only the league then (3); cricket, races and soccer have their own guide looks.
+     A Favorite comes half a step earlier. */
   function channelsOf(g, gm) {
     var out = [], seen = {}, ids = g.teams.map(function (t) { return t.id; }).filter(Boolean);
     function add(c, p, how, rank, net) { if (!c || seen[c.k] || !shown(c)) return; seen[c.k] = 1; out.push({ c: c, p: p || null, how: how, net: net || '', r: rank - (Library.isFav && Library.isFav(c.k) ? 0.5 : 0) }); }
@@ -680,6 +936,9 @@ var Sports = (function () {
     });
     g.nets.forEach(function (n) { byNet(n).forEach(function (c) { add(c, null, 'net', 2, n); }); });
     if (g.lg === 'cricket') cricketChannels(g, add);
+    else if (SOCCER[g.lg]) (soccerGuide()[g.id] || []).forEach(function (r) { add(chanOf(r.key), r.p, 'guide', 0); });
+    // A programme naming only the game's league at its time, on any channel (after everything above).
+    if (g.teams.length === 2 && g.state !== 'post') (leagueGuide()[g.lg] || []).forEach(function (r) { if (atMatch(g, r.p)) add(chanOf(r.key), r.p, 'league', 3); });
     else if (BY[g.lg] && BY[g.lg].race) raceChannels(g, add);
     out.sort(function (a, b) { return a.r - b.r || (a.c.num || 9e9) - (b.c.num || 9e9); });
     return out;
@@ -729,14 +988,20 @@ var Sports = (function () {
       out.push({ id: 'lg:' + lg.id, title: lg.name, sub: (when ? when + '  ·  ' : '') + many, items: list.slice().sort(order) });
     });
     // Your order of the rows (Blue on Sports), the rest after them as they come.
-    var ord = Array.isArray(S().sportsOrder) ? S().sportsOrder : [];
+    var ord = savedOrder();
     if (ord.length) out.sort(function (a, b) { var x = ord.indexOf(a.id), y = ord.indexOf(b.id); return (x < 0 ? 99 : x) - (y < 0 ? 99 : y); });
     return out;
+  }
+  /* The row ids in your order (Blue on Sports).  Never ordered yourself, on a TV whose language has its own league:
+     that league, the Champions League and the Premier League right after My teams, Live now and Recent results. */
+  function savedOrder() {
+    if (Array.isArray(S().sportsOrder)) return S().sportsOrder;
+    return HOME_LEAGUE ? ['mine', 'live', 'recent'].concat(DEFAULT.map(function (id) { return 'lg:' + id; })) : [];
   }
   /* All the rows that can be on Sports, in your order: [{ id, name, league }]. */
   function rowOrder() {
     var all = [{ id: 'mine', name: 'My teams' }, { id: 'live', name: 'Live now' }, { id: 'recent', name: 'Recent results' }].concat(LEAGUES.map(function (l) { return { id: 'lg:' + l.id, name: l.name, league: l.id }; }));
-    var ord = Array.isArray(S().sportsOrder) ? S().sportsOrder : [];
+    var ord = savedOrder();
     return all.map(function (r, i) { return { r: r, k: ord.indexOf(r.id) < 0 ? 99 + i : ord.indexOf(r.id) }; }).sort(function (a, b) { return a.k - b.k; }).map(function (x) { return x.r; });
   }
   function setOrder(ids) { S().sportsOrder = ids.slice(); if (typeof Store !== 'undefined' && Store.saveSettings) Store.saveSettings(); changed(); }
@@ -757,8 +1022,8 @@ var Sports = (function () {
   // "Lions at Packers" (the guide's and reminders' way of naming a game); a race weekend's "Qatar Grand Prix: Qualifying".
   function title(g) { return g.teams.length === 2 ? g.teams[0].name + ' at ' + g.teams[1].name : g.session ? g.name + ': ' + g.session : g.name; }
 
-  return { darkLogo: darkLogo, netChannels: netChannels, covered: covered, rowOrder: rowOrder, setOrder: setOrder, rows: rows, when: when, follows: follows, reminded: reminded, remind: remind, loaded: loaded, refreshToday: refreshToday, readAhead: readAhead, byId: byId, summary: summary, gameOn: gameOn, listingGame: listingGame, listingLeague: listingLeague, _localNet: localNet, hidesTeam: hidesTeam, hideTeam: hideTeam, hidden: hidden, reveal: reveal, followedLeagues: followedLeagues, _readSummary: readSummary,
+  return { darkLogo: darkLogo, netChannels: netChannels, covered: covered, rowOrder: rowOrder, setOrder: setOrder, rows: rows, when: when, follows: follows, reminded: reminded, remind: remind, loaded: loaded, refreshToday: refreshToday, readAhead: readAhead, byId: byId, summary: summary, plays: plays, playsSoon: playsSoon, arena: function (g) { return g && ARENA[g.lg] || ''; }, gameOn: gameOn, gameNamed: gameNamed, pin: pin, listingChoices: listingChoices, asSeen: asSeen, oldestSeen: oldestSeen, _keepSeen: keepSeen, listingGame: listingGame, listingLeague: listingLeague, _localNet: localNet, hidesTeam: hidesTeam, hideTeam: hideTeam, hidden: hidden, reveal: reveal, followedLeagues: followedLeagues, _readSummary: readSummary,
     LEAGUES: LEAGUES, league: function (id) { return BY[id]; }, leagues: leagues, setLeagues: setLeagues, refresh: refresh, anyLive: anyLive, all: all, day: day, errOf: errOf,
-    channels: channels, byNet: byNet, title: title, onChange: onChange, dayKey: dayKey, LIVE_MS: LIVE_MS, TODAY_MS: TODAY_MS, _game: game, _squash: squash, _bare: bare, _sideNames: sideNames, _race: race, _cricket: function (j) { return cricket(BY.cricket, j); }, _raceStandings: readRaceStandings, _sessionIn: sessionIn, _store: store };
+    channels: channels, byNet: byNet, title: title, onChange: onChange, dayKey: dayKey, LIVE_MS: LIVE_MS, TODAY_MS: TODAY_MS, _game: game, _squash: squash, _bare: bare, _sideNames: sideNames, _race: race, _soccerKeys: clubKeys, _snorm: snorm, _cricket: function (j) { return cricket(BY.cricket, j); }, _raceStandings: readRaceStandings, _sessionIn: sessionIn, _store: store };
 })();
 if (typeof module !== 'undefined') module.exports = Sports;

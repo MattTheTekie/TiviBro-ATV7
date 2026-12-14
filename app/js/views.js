@@ -345,6 +345,7 @@ var Views = (function () {
     Player.on('stats', onStats);
     Player.on('notice', function (m) { if (m) U.toast(m, m.length > 40 ? 6000 : 0); });
     Player.on('trouble', function () { downSoon(); });
+    Player.on('nobuffer', noBuffer);
     liftSubtitles();
     // Magic Remote in fullscreen: moving the pointer shows the info panel and its button legend,
     // clicking the picture shows or hides it.
@@ -1012,7 +1013,7 @@ var Views = (function () {
       if (Store.settings.blackSwitch) stage.classList.add('blank');
       video._subsChoice = false; video._subsWantKey = null; video._subsMemo = null; Subs.forget();           // a new playback: subtitles may turn on by themselves again
       if (via) startBuffered(c, Math.max(JOIN_MIN, (!preview || buffer) ? tsAlways() : 0));
-      else if ((!preview || buffer) && tsAlways()) startBuffered(c);
+      else if ((!preview || buffer) && tsAlways(c)) startBuffered(c);
       else Player.play(c, { preview: preview, keepTrying: foSwitching === 'back' });
       chansVL.refreshWhere(function (x) { return x && (x.k === c.k || (lastPlayed && x.k === lastPlayed.k)); });
       if (then) then();
@@ -1582,7 +1583,7 @@ var Views = (function () {
     stage.classList.remove('preview', 'off'); stage.classList.add('full');
     Player.upgrade(false);
     // Rewind buffer on: a channel brought to fullscreen from its window plays from the drive from now on.
-    if (mode === 'live' && playing && !tsh && !Player.tshift && tsAlways()) startBuffered(playing);
+    if (mode === 'live' && playing && !tsh && !Player.tshift && tsAlways(playing)) startBuffered(playing);
     zapIdx = L.channels(curGroup).findIndex(function (c) { return playing && c.k === playing.k; });
     UI.setHandler(fullKeys);
     Keymap.setContext('player');
@@ -1824,6 +1825,45 @@ var Views = (function () {
     im.onload = function () { if (!im._bad && im.getAttribute('src') === want) show(true); };
     im.src = want;
   }
+  /* The game strip under the programme (field.js): during a football game ESPN is following, the down and distance,
+     who has the ball and the last play, with the field beside them.  c and p: the channel and its programme on now,
+     watched live; null hides it, as does Settings > Playback > Game drawing in the info panel.  The game's
+     league is read again when what's loaded is older than half a minute, and the panel drawn again then. */
+  function osdGame(c, p) {
+    var box = $('osdGame'); if (!box) return;
+    var g = c && p && Store.settings.osdField !== false && typeof Field !== 'undefined' ? Field.gameFor(c, p) : null;
+    if (g && g.state === 'in' && Sports.refreshToday && !osdGame.asked) {
+      osdGame.asked = true;
+      Sports.refreshToday([g.lg], false).then(function () { osdGame.asked = false; });
+    }
+    // As it stood when the picture on screen was live (field.js asWatched): ESPN runs ahead of the stream.
+    if (g) g = Field.asWatched(g, c);
+    if (g && typeof Arena !== 'undefined') Arena.want(g);
+    var f = g && Field.el(g, 'big');
+    box.innerHTML = '';
+    box.classList.toggle('hidden', !f);
+    if (!f) return;
+    if (!g.sit) return osdArena(box, g, f);
+    var s = g.sit, say = U.el('div', 'og-say'), down = U.el('div', 'og-down', s.text || s.short);
+    if (s.red) down.appendChild(U.el('span', 'og-red', T('RED ZONE')));
+    say.appendChild(down);
+    var a = g.teams[0], b = g.teams[1];
+    var outs = s.outs && s.outs[0] != null ? '   ·   ' + T('Timeouts') + ' ' + a.abbr + ' ' + s.outs[0] + ', ' + b.abbr + ' ' + s.outs[1] : '';
+    if (s.poss) say.appendChild(U.el('div', 'og-sub', T('{x} ball', { x: s.poss }) + outs));
+    if (s.last) say.appendChild(U.el('div', 'og-last', s.last));
+    box.appendChild(say);
+    box.appendChild(f);
+  }
+  /* The info panel's strip for a hockey or basketball game (arena.js): the score and clock as they stood when the
+     picture was live, the last shot in ESPN's words, and the rink or court f beside them. */
+  function osdArena(box, g, f) {
+    var a = g.teams[0], b = g.teams[1], say = U.el('div', 'og-say');
+    say.appendChild(U.el('div', 'og-down', a.abbr + ' ' + (a.score != null ? a.score : '') + '   ·   ' + b.abbr + ' ' + (b.score != null ? b.score : '') + (g.detail ? '   ·   ' + g.detail : '')));
+    var w = Field.words(g);
+    if (w) say.appendChild(U.el('div', 'og-last', w));
+    box.appendChild(say);
+    box.appendChild(f);
+  }
   /* The chip that says dialogue boost, night mode or even volume is on (dialog.js), in place of a message on every
      channel change: in the info panel's top row, and in the number shown while zapping when the panel is off. */
   var FX_ICON = '<svg viewBox="0 0 22 18" aria-hidden="true"><path d="M2 7v4M6 4v10M10 1v16M14 5v8M18 7v4"/></svg>';
@@ -1878,12 +1918,13 @@ var Views = (function () {
       } else { $('osdNow').textContent = Search.extra(c) || (nn && !Library.noGuide(c) ? T('No guide information') : ''); $('osdBar').style.width = '0'; }
       osdLive(isLive, nn);
       osdPoster(isLive ? c : null, nn && nn.next);
+      osdGame(isLive ? c : null, nn && nn.now);
       osdFx($('osdFx'));
       // Behind live (live pause's copy on the drive, or a channel's own window): how far, and where in what's kept.
       if (win) $('osdNow').textContent = T('{t} behind live', { t: fmtDur(win.behind) }) + (Player.paused ? '   ·   ' + T('paused') : '') + (nn && nn.now ? '   ·   ' + nn.now.t : '');
       drawTimeline(c === playing ? timeline() : null);
     }
-    if (mode !== 'live') { drawTimeline(null); osdLive(false, null); osdPoster(null, null); osdFx($('osdFx')); }
+    if (mode !== 'live') { drawTimeline(null); osdLive(false, null); osdPoster(null, null); osdGame(null, null); osdFx($('osdFx')); }
     // Another channel while the full panel is up: its own pills.
     if (o.classList.contains('more') && oa && playing && oa.k !== playing.k) osdActs();
     osdLegend();
@@ -2342,9 +2383,21 @@ var Views = (function () {
   /* A rewind buffer that failed (a share that refuses the pieces, issue #180) rests for BUF_REST: channels play
      straight from the provider meanwhile.  Without this, going back to live started the buffer again, it failed
      again, and no channel played at all. */
-  var bufBroken = 0, BUF_REST = 10 * 60e3;
+  var bufBroken = 0, BUF_REST = 10 * 60e3, bufSkip = {};
   // Not while dialogue boost is on: the converter reads the channel itself (dialog.js).
-  function tsAlways() { var m = +Store.settings.rewindBuffer || 0; return m > 0 && !(window.Dialog && Dialog.fx()) && tsOn() && Record.canBuffer() && Date.now() - bufBroken > BUF_REST ? m : 0; }
+  function tsAlways(c) {
+    var m = +Store.settings.rewindBuffer || 0;
+    return m > 0 && !(window.Dialog && Dialog.fx()) && tsOn() && Record.canBuffer() && Date.now() - bufBroken > BUF_REST && !(c && Date.now() - (bufSkip[c.k] || 0) < BUF_REST) ? m : 0;
+  }
+  /* The players found nothing in the rewind buffer for this channel (Player 'nobuffer', issue #407): it plays straight
+     from the provider, and skips the buffer for the next 10 minutes. */
+  function noBuffer(ch) {
+    if (!tsh || !ch || tsh.c.k !== ch.k) return;
+    var c = tsh.c;
+    bufSkip[c.k] = Date.now();
+    tsEnd();
+    afterTs(function () { if (playing && playing.k === c.k) Player.play(c, { preview: false }); });
+  }
   /* Watching a channel that is recording now: it plays from the recording's own connection to the provider (the
      drive's copy joins the recording's feed, service/feed.js), a few seconds behind live, so a provider that allows
      one connection is never asked for a second, and ◀ goes back up to JOIN_MIN minutes.  Needs live pause to have
@@ -2844,7 +2897,7 @@ var Views = (function () {
     var secs = x.ahead.toFixed(1) + 's';
     if (mSecs.textContent !== secs) { mSecs.textContent = secs; mSecsIn.textContent = secs; }
     // "most 34s": how far this stream has got, so a buffer that never reaches the profile's read-ahead shows why.
-    var most = x.most >= 1 ? 'most ' + Math.round(x.most) + 's' : '';
+    var most = x.most >= 1 && isFinite(x.most) ? 'most ' + Math.round(x.most) + 's' : '';
     if (mMost && mMost.textContent !== most) mMost.textContent = most;
     mRes.textContent = [x.res, x.engine].filter(Boolean).join('  ');
     mRate.textContent = x.info || '';
@@ -2948,6 +3001,21 @@ var Views = (function () {
   /* A Kids profile's options for a channel: what it is and how it plays, and Favorites (its own), never the lists'
      order, names, groups or guide. */
   function kidsRows(rows) { return typeof Profiles !== 'undefined' && Profiles.kids() ? rows.filter(function (x) { return x && x.tab !== 'Organize' && x.tab !== 'Guide'; }) : rows; }
+  /* "Which game is this?" on a channel whose listing names only its league while its network has more than one game
+     on ("Live: NFL Football" on a FOX station during a doubleheader, neither team local): pick it, and the guide, the
+     info panel and the field follow that game until it ends (Sports.pin).  null when there's no such choice. */
+  function gameChoiceRow(c) {
+    var nn = typeof Sports !== 'undefined' && Sports.listingChoices ? Epg.nowNext(c) : null;
+    var gs = nn && nn.now ? Sports.listingChoices(c, nn.now) : [];
+    if (!gs.length) return null;
+    return { tab: 'Channel', label: T('Which game is this?'), sub: T('{n} games on {x} now', { n: gs.length, x: gs[0].nets[0] || '' }), action: function () {
+      setTimeout(function () {
+        UI.menu(T('Which game is this?'), gs.map(function (g) {
+          return { label: Sports.title(g), sub: g.detail || '', action: function () { Sports.pin(c, g); U.toast(T('{x} shows {y}', { x: L.name(c), y: Sports.title(g) })); } };
+        }));
+      }, 0);
+    } };
+  }
   /* Hold OK on a channel: its menu rows (favorite, hide, rename, move, lock, guide pick, player, record, remind and
      the rest), by what's true of it and the group it's in. */
   function chanItems(c, gid) {
@@ -2975,6 +3043,7 @@ var Views = (function () {
       Player.canSwitchFormat(c) && { tab: 'Channel', label: 'Stream format…', sub: FORMAT_NAMES[Player.streamFormat(c)], action: function () { formatMenu(c); } },
       { tab: 'Channel', label: 'Volume…', sub: volumeSays(Player.channelVolume(c)), action: function () { volumeMenu(c); } },
       !(typeof BoxVideo !== 'undefined' && BoxVideo.on()) && { tab: 'Channel', label: 'Player…', sub: ENGINE_SAYS[Player.channelEngine(c)], action: function () { engineMenu(c); } },
+      gameChoiceRow(c),
       typeof Multiview !== 'undefined' && { tab: 'Channel', label: 'Watch in Multiview', sub: playing && playing.k !== c.k ? 'with ' + L.name(playing) : 'with other channels', action: function () { var with_ = playing && playing.k !== c.k ? playing : null; if (with_) Multiview.start(with_, [c]); else Multiview.start(c, lastPlayed ? [lastPlayed] : []); } },
       c.arch && { tab: 'Channel', label: 'Watch from start', action: function () { watchFromStart(c); } },
       c.arch && { tab: 'Channel', label: 'Catch-up…', sub: c.arch + ' days', action: function () { catchupList(c); } },
@@ -3969,7 +4038,7 @@ var Views = (function () {
       rows.name.sub = mode === 'vod' && vod ? vod.meta.title : playing ? L.name(playing) : '';
       rows.engine.sub = s.engine || '';
       rows.pic.sub = video && video.videoWidth ? video.videoWidth + ' × ' + video.videoHeight : '';
-      rows.buf.sub = s.ahead != null ? s.ahead.toFixed(1) + ' s' + (s.target ? ', aiming for ' + Math.round(s.target) + ' s' : '') + (s.most >= 1 ? ', most ' + Math.round(s.most) + ' s' : '') + (s.state === 'buffering' ? ', refilling' : '') : 'nothing playing';
+      rows.buf.sub = s.ahead != null ? s.ahead.toFixed(1) + ' s' + (s.target ? ', aiming for ' + Math.round(s.target) + ' s' : '') + (s.most >= 1 && isFinite(s.most) ? ', most ' + Math.round(s.most) + ' s' : '') + (s.state === 'buffering' ? ', refilling' : '') : 'nothing playing';
       rows.info.sub = s.info || '';
       // Where the start went: the first video data, the first picture, then the start-up buffer.
       function sec(ms) { return (ms / 1000).toFixed(1) + ' s'; }
@@ -4838,6 +4907,8 @@ var Guide = (function () {
     if (!c || !p) return null;
     var eg = typeof Teams !== 'undefined' && Teams.espnOf ? Teams.espnOf(c, p) : null;
     if (!eg && typeof Sports !== 'undefined' && Sports.listingGame) eg = Sports.listingGame(c, p);
+    // A listing that names both teams ("New York Giants at Seattle Seahawks"), whether or not you follow them.
+    if (!eg && typeof Sports !== 'undefined' && Sports.gameNamed) eg = Sports.gameNamed(c, p);
     return eg;
   }
   /* A listing that says only its league ("NFL Football") with the game ESPN says it is: "NFL Football: Bears at
@@ -4863,6 +4934,7 @@ var Guide = (function () {
      and what the preview window shows. */
   function drawDetail() {
     detail.innerHTML = '';
+    detail.classList.remove('has-field');
     var c = zone === 'grid' || list.length ? list[sel] : null;
     previewIdle(c);
     var pv = previewing();
@@ -4902,7 +4974,15 @@ var Guide = (function () {
     detail.appendChild(meta2);
     // A game of a team you follow (My teams): what ESPN says of it, the score while it's on, and its real start.
     var eg = gameOf(c, h.p);
+    // The channel you're watching: its game as it stood when the picture was live (field.js asWatched), score and all.
+    if (eg && typeof Field !== 'undefined') eg = Field.asWatched(eg, c);
     if (eg) { var m4 = U.el('div', 'gd-meta gd-espn'); m4.textContent = espnLine(eg, h.p); detail.appendChild(m4); }
+    // A football game being played: where the ball is, on a field (field.js), with the down and distance.  Hockey and
+    // basketball: their shots on a rink or a court (arena.js), read when they're older than half a minute.
+    if (eg && typeof Arena !== 'undefined') Arena.want(eg);
+    var fd = eg && typeof Field !== 'undefined' ? Field.el(eg, 'mid') : null;
+    detail.classList.toggle('has-field', !!fd);
+    if (fd) { var fr = U.el('div', 'gd-field'); fr.appendChild(fd); fr.appendChild(U.el('span', '', Field.words(eg))); detail.appendChild(fr); }
     // A movie (movies.js, TMDB): its poster at the right, a line with the year, genres and rating, and
     // TMDB's plot when the guide has little to say.
     var mv = h.p && typeof Movies !== 'undefined' ? Movies.of(c, h.p) : null, gd = h.p ? Epg.desc(c, h.p) : '';

@@ -700,6 +700,22 @@ t.feed(0, 10); t.run(2500);
 t.video._ranges = [[0, 10], [10.6, 18]]; t.video.currentTime = 10; t.run(400);
 ok('at the very end of a piece, the next one just ahead is hopped at once', t.video.currentTime >= 10.6 && !t.logs.some(l => /Buffer ran dry|timestamps jumped/.test(l)), t.video.currentTime);
 
+// The same channel hopping a hole before every tenth second (issue #346, webOS 6): after four in a minute it moves to
+// the TV's own player, where it plays smoothly.  A channel whose player was chosen stays on it.
+function holes(t) {
+  t.feed(0, 10); t.run(2500);
+  for (let k = 1; k <= 4; k++) { const e = k * 10; t.video._ranges = [[0, e], [e + 0.6, e + 40]]; t.video.currentTime = e - 0.3; t.run(400); t.run(1000); }
+}
+t = setup();
+t.P.play({ n: 'Holes', k: 'hk', url: 'http://p/live/u/p/26.ts' });
+holes(t); t.run(500);
+ok('four holes hopped in a minute: on the TV\'s own player for this channel', t.logs.some(l => /Hopped 4 holes in a minute/.test(l)) && /with native engine/.test(t.logs.filter(l => /^Start /.test(l)).pop()), t.logs.slice(-3).join(' | '));
+t = setup();
+t.P.setChannelEngine && t.P.setChannelEngine({ k: 'hk2' }, 'mse');
+t.P.play({ n: 'Holes chosen', k: 'hk2', url: 'http://p/live/u/p/27.ts' });
+holes(t); t.run(500);
+ok('…not when TiviBro\'s player was chosen for the channel', !t.logs.some(l => /Hopped 4 holes/.test(l)) && t.logs.filter(l => /^Start /.test(l)).every(l => /ts engine/.test(l)), t.logs.slice(-3).join(' | '));
+
 t = setup();
 t.P.play({ n: 'Outage', url: 'http://p/live/u/p/22.ts' });
 t.feed(0, 30); t.run(2500);
@@ -1046,6 +1062,17 @@ const pFar = (async () => {
   t = setup({ settings: { engine: 'native' } });
   t.P.play({ n: 'Plain', url: 'http://p/live/u/p/7.m3u8' });
   ok('...an ordinary channel keeps the TV\'s player', !t.made.length || t.last().kind !== 'hls', t.made.map(x => x.kind).join(','));
+}
+
+// ---- the rewind buffer that never had anything: handed back to the screen to play directly (issue #407) ----
+{
+  const b = setup({});
+  let handed = null; b.P.on('nobuffer', (c) => { handed = c; });
+  b.P.play({ n: 'Empty buffer', url: 'http://127.0.0.1:47811/record/ts/tz/live.m3u8' }, { tshift: true });
+  b.last().h.hlsError('e', { fatal: true, type: 'networkError', details: 'levelEmptyError', response: { code: 200 } }); b.run(1500);
+  b.video.error = { code: 4, message: 'MEDIA_ELEMENT_ERROR: Format error' }; b.video.l.error.forEach(f => f()); b.run(3000);
+  ok('an empty rewind buffer that never played: handed back to play without it, no "No player could open"', handed && handed.n === 'Empty buffer' && !b.logs.some(l => /No player could open/.test(l)),
+    b.logs.filter(l => /Start|rewind|No player|trying/.test(l)).join(' | '));
 }
 
 // ClearKey keys written every way playlists write them (OTT Navigator's and IPTVnator's forms): all the same key.
