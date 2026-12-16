@@ -4,11 +4,59 @@
 
 <!-- Start each headline with where it applies: [All], [LG webOS], [Android TV], [Phone app] or [Website].  The release notes group by it. -->
 
-## 0.6.0 (alpha 319, 2026-12-14)
+- **[All] An encrypted channel says so** (issue #434): when no player can open a channel, TiviBro looks at its playlist, and a channel locked with DRM (Widevine, PlayReady, FairPlay), as some free streaming services' channels are, now says it's encrypted and plays only in that service's app, instead of the general "will not play on this TV".
+
+## 0.6.0 (alpha 326, 2026-12-15)
 
 Pre-release: expect rough edges, and keep a backup before installing.
 
-### New in alpha 319
+### New in alpha 326
+
+- **[All] A logo that doesn't load gives way to the channel's next one** (discussion #248): when a logo's link is gone (some of the library's original logos are), TiviBro tries the playlist's, the guide's or another logo project's instead of leaving the channel blank.  A logo link to a picture's page on GitHub now works too: it's turned into the picture's own link.
+
+### In alpha 325
+
+- **[All] Give a channel a logo of your own** (discussion #248): for channels no logo project has, set one in the web editor (**⋯ > Logo…**) or the phone app (long press > **Logo…**): a link to a picture, or a picture from your computer or phone, made small and kept with your edits and backups.  **Use the provider's** goes back.  Problem reports now also say how the logo library is set up.
+
+### In alpha 324
+
+- **[Phone app] Scripts and integrations can manage My list and watched marks** (discussion #430): the phone API's new `vodmine` and `vodwatched` asks put a movie or show on My list or take it off, and mark a movie or an episode watched or not, the same way the TV's menus do (Trakt hears of both).  Movie and show lists and details now say which titles are on My list and which are watched.  See the Phone app protocol page.
+
+### In alpha 323
+
+- **[All] No more hiccup before every keyframe on TiviBro's player** (issue #346): on channels with a keyframe only every few seconds (ProSieben's HEVC channels: every 10 s), clearing what had already played also took the pictures about to be shown, so the picture stopped for a moment before each keyframe.  It now clears only up to a keyframe.
+- **[All] Channels whose link answers with an HLS playlist play** (issues #425 to #427): a link without a media ending, such as a forwarder's get.php, that sends an HLS playlist is now played as HLS instead of failing on the MPEG-TS player.
+- **[All] Changing a playlist's server or login no longer closes TiviBro on a TV short of memory** (issue #429): the movie and show lists kept for the old login were read in whole just to be set aside, while the new ones downloaded.  They're now skipped unread.
+- **[All] Plex shows a movie's edition** (Director's Cut, IMAX, Extended and so on): a badge on its poster, in the facts at the top, and first among the badges on its page, as Plex's own apps show it.
+- **[All] The logo library finds more channels** (discussion #248): a name with a country word at the end ("EURONEWS CANADA") or spelled a letter or two off ("ONE AMERICAN NEWS NETWORK") now finds its logo.
+- **[LG webOS] The message about a channel moving to the TV's player names the right button** (issue #346): it said Hold OK, which opens the channel guide out of the box; it now says the button that opens the channel's menu as Settings > Remote and buttons has it (Red unless you changed it).
+
+### In alpha 322
+
+- **[All] Logos on imgur load** (discussion #248): imgur turns away every request whose User-Agent says SmartTV, so a playlist's logos there stayed blank however long TiviBro waited.  The helper now asks for pictures without it.
+- **[All] Convert to MP4 shows how far it has got for downloads**: a downloaded movie or episode said 0% until it was done.
+- **[All] Problem reports tell what kind of keyframes an HEVC channel sends** (issue #346): open GOP or not, its leading pictures and how far pictures are reordered.
+
+## 0.6.0 (alpha 321, 2026-12-15)
+
+### In alpha 321
+
+- **[LG webOS] Problem reports no longer blame the helper for the TV setting its clock**: a TV that starts with its clock at 1970 and then sets it logged "held up 124515168 s" and "-124514938 s ago".
+- **[All] Channel logos stay once they've loaded** (discussion #248): logos on a free image host that answers "too many requests" (imgur, for example) stayed blank at every start.  The helper now keeps each logo it loads on the TV and shows that copy for three days without asking the host, and an older copy when the host says no.  Such a host's logos go through the helper from the start.
+
+## 0.6.0 (alpha 320, 2026-12-14)
+
+### In alpha 320
+
+- **[All] Subtitles turn on by themselves on every live channel** (issue #423): with Subtitles automatically on, an HLS channel's subtitles came on for the first channel only, since the player kept that channel's subtitle tracks for the next ones.  A channel whose subtitles you switch on or off in its Subtitles menu now keeps that the next time, and the log says which subtitles a channel has and why they stayed off.  The Audio and subtitles tile on the Settings home said "Subtitles off" even with them on.
+- **[All] Settings > Sports > Each team**: every switch for one team on its own page: its score in the corner, close-game alerts (new per team), the final score, reminders before its games (new per team) and Hide scores.  It takes the place of the separate Teams in the corner, Final scores and Hide scores lists.
+- **[All] Back from a section a Settings link opened** (Sports' Notifications rows, Online services from Movies and shows) goes back to the page and row you came from, not the Settings home.
+- **[All] Sports opens faster again**: the guide is looked through for league-only and soccer listings only when the games to look for change (not as each league's scores arrive), a day and a half ahead instead of the whole week, and live hockey and basketball shots are read one game at a time after Sports is on screen.
+- **[LG webOS] Home screens and launchers can read TiviBro** (docs/LAUNCH-API.md, "Reading from TiviBro"): `luna://app.tivibro.tv.service/home` answers your Favorites and recent channels with what's on, what's playing, your teams' games, reminders, recordings and Continue watching, each with the link that opens it, also while TiviBro is closed.  New launch actions: `favorite` (the nth Favorite) and `recording` (plays one).
+
+## 0.6.0 (alpha 319, 2026-12-14)
+
+### In alpha 319
 
 - **[All] Settings > Playback > Game drawing in the info panel** (was Football field in the info panel): the same switch now says it covers hockey and basketball's rink and court too.
 - **[LG webOS] TiviBro says when a channel moves to the TV's own player** for stopping a moment again and again, and how to change it back (Hold OK > Player…).

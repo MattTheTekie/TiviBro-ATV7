@@ -139,6 +139,14 @@ var Player = (function () {
     hopSwitch(now);
     return true;
   }
+  /* The button that opens the channel's menu in fullscreen, as Settings > Remote and buttons has it now (Red out of the
+     box; Hold OK only if you set it so: the notice said Hold OK, which opens the channel guide by default, issue #346). */
+  function menuKey() {
+    var b = typeof Keymap !== 'undefined' && Keymap.buttonsFor ? Keymap.buttonsFor(['menu'])[0] : '';
+    if (!b) return T('the channel\'s menu');
+    var m = /^Hold (.+)$/.exec(b);
+    return m ? T('Hold {x}', { x: T(m[1]) }) : T(b);
+  }
   /* A live channel TiviBro's player keeps hopping holes in, four times in a minute (issue #346: some providers' HEVC
      channels leave one before every tenth second, and each hop is a short stop on webOS 6): played on the TV's own
      player from here, which plays them smoothly, and remembered for the channel (playmemo.js) since that is what
@@ -152,7 +160,7 @@ var Player = (function () {
     if (h.length < 4) return false;
     Log.info('player', 'Hopped 4 holes in a minute on TiviBro\'s player; switching to the TV\'s own player for this channel');
     cur.hops = []; cur.noSwap = true; cur.swapFrom = null; cur.retries = 0;
-    notice(T('This channel kept stopping for a moment: it plays on the TV\'s own player from now on.  Hold OK > Player… changes it.'));
+    notice(T('This channel kept stopping for a moment: it plays on the TV\'s own player from now on.  To change it: {k} > Player…', { k: menuKey() }));
     var my = token;
     useEngine('native');
     setTimeout(function () { start(my); }, 0);      // not from inside the watchdog's own tick
@@ -1032,6 +1040,19 @@ var Player = (function () {
       // What dash.js said, for the message if nothing plays (addresses taken out: a licence link can carry a token).
       if (kind === 'dash' && detail) cur.dashWhy = String(detail.message || detail).replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim().slice(0, 120);
       if (conv && !st.started && !conv.played) return convFailed(myToken, kind + ' ' + type + ': ' + detail);
+      // A link without a media ending that may answer with an HLS playlist: looked at once before retrying (sniffHls).
+      if (kind === 'ts' && !st.started && !http && cur.live && !cur.sniffed && sniffable(cur.origUrl || cur.url)) {
+        var args = arguments;
+        cur.sniffed = true;
+        Log.warn('player', kind + ' engine ' + type + ' error: ' + (detail && detail.message ? detail.message : detail) + ' (before first frame)  ' + cur.url);
+        return sniffHls(cur.origUrl || cur.url, function (hls) {
+          if (myToken !== token || !cur || gen !== cur.gen) return;
+          if (!hls) return fail.apply(null, args);
+          Log.info('player', 'This channel\'s link answers with an HLS playlist: playing it as HLS');
+          cur.hlsSniffed = true; cur.retries = 0;
+          useEngine('hls'); start(myToken);
+        });
+      }
       Log.warn('player', kind + ' engine ' + type + ' error: ' + (detail && detail.message ? detail.message : detail) + (st.started ? '' : ' (before first frame)') + '  ' + cur.url);
       /* The TV's decoder refused what TiviBro's player fed it (the video element itself in error: "The
          HTMLMediaElement.error attribute is not null", issue #346's HEVC channels, which play on the TV's own player).
@@ -1311,7 +1332,7 @@ var Player = (function () {
     if (k === 'dash') return isDash(u) && mse();
     if (isDash(u)) return false;
     if (k === 'ts') return !isHlsUrl && !!(window.mpegts && mse());
-    if (k === 'hls') return !!(window.Hls && Hls.isSupported() && (isHlsUrl || hlsVariant(u)));
+    if (k === 'hls') return !!(window.Hls && Hls.isSupported() && (isHlsUrl || (cur && cur.hlsSniffed) || hlsVariant(u)));
     return false;
   }
   /** The provider this channel comes from, for what playmemo.js learns about it. */
@@ -1328,7 +1349,7 @@ var Player = (function () {
       if (cur.late && cur.late[k]) continue;      // it already showed no picture for this channel (issue #73)
       if (k === 'ts' && (!(window.mpegts && mse()) || hlsOnly())) continue;
       if (k === 'dash' && !mse()) continue;
-      if (k === 'hls' && !(window.Hls && Hls.isSupported() && (isHlsUrl || hlsVariant(cur.origUrl || cur.url)))) continue;
+      if (k === 'hls' && !(window.Hls && Hls.isSupported() && (isHlsUrl || cur.hlsSniffed || hlsVariant(cur.origUrl || cur.url)))) continue;
       return k;
     }
     return null;
@@ -1359,6 +1380,24 @@ var Player = (function () {
   function boxOn() { return typeof BoxVideo !== 'undefined' && BoxVideo.on(); }
   /* The HLS version of this channel: on TiviBro's HLS player, or on the box's own player when it's on, which reads
      HLS itself (a channel remembered for HLS went to the WebView's player, seen on the Shield). */
+  /* A live link with no media ending (".php", "get?x=JOJP"): the MPEG-TS player got nothing from it, and some such
+     links answer with an HLS playlist (issue #425: a Slovak forwarder's get.php).  Looked at once, through the helper:
+     cb(true) when its first bytes are "#EXTM3U". */
+  function sniffable(u) { return !/\.(ts|m3u8?|mp4|mkv|mpd|aac|mp3)(\?|$)/i.test(String(u || '').split('#')[0]) && !/\/(live|stalker\/play|movie|series)\//i.test(u); }
+  function sniffHls(u, cb) {
+    var done = false, ac = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var end = function (v) { if (done) return; done = true; try { if (ac) ac.abort(); } catch (e) {} cb(v); };
+    setTimeout(function () { end(false); }, 6000);
+    try {
+      fetch(Net.wrap(u, { always: true }), ac ? { signal: ac.signal } : {}).then(function (r) {
+        if (!r.ok || !r.body || !r.body.getReader) return r.text().then(function (t) { end(/^\s*#EXTM3U/.test(t.slice(0, 64))); });
+        return r.body.getReader().read().then(function (x) {
+          var t = ''; try { t = new TextDecoder().decode((x.value || new Uint8Array(0)).slice(0, 64)); } catch (e) {}
+          end(/^\s*#EXTM3U/.test(t));
+        });
+      }).catch(function () { end(false); });
+    } catch (e) { end(false); }
+  }
   function useHls() {
     if (!boxOn()) return useEngine('hls');
     if (!cur.origUrl) cur.origUrl = cur.url;
@@ -1368,7 +1407,8 @@ var Player = (function () {
   }
   function useEngine(k) {
     if (!cur.origUrl) cur.origUrl = cur.url;
-    if (k === 'hls' && !/\.m3u8(\?|$)/i.test(cur.url)) cur.url = hlsVariant(cur.origUrl);
+    if (k === 'hls' && cur.hlsSniffed) cur.url = cur.origUrl;                  // its own link is the playlist
+    else if (k === 'hls' && !/\.m3u8(\?|$)/i.test(cur.url)) cur.url = hlsVariant(cur.origUrl);
     else if (k === 'native' && hlsOnly()) cur.url = hlsVariant(cur.origUrl);   // webOS's own player reads HLS
     else if (k !== 'hls') cur.url = cur.origUrl;
     cur.forceKind = k; cur.forceNative = k === 'native';
@@ -1419,7 +1459,45 @@ var Player = (function () {
     if (cur.lastHttp) return state('error', 'The provider is not sending this ' + (isFile() ? 'video' : 'channel') + ' right now (error ' + cur.lastHttp + ').  Press OK to try again, or try ' + (isFile() ? 'again later.' : 'another channel.'));
     if (isDash(cur.origUrl || cur.url)) return state('error', 'This channel uses DASH, and this TV could not play it' + (cur.dashWhy ? ' (' + cur.dashWhy + ')' : '') + '.');
     if (isFile() && cur.fileInfo) return state('error', 'This video will not play on this TV.  ' + cur.fileInfo + '.' + storageNote());
-    state('error', isFile() ? 'This video will not play on this TV.  It may use a format the TV cannot decode.' + storageNote() : 'This channel will not play on this TV.  It may use a format the TV cannot decode, or the provider may be having trouble with it.');
+    var plain = 'This channel will not play on this TV.  It may use a format the TV cannot decode, or the provider may be having trouble with it.';
+    if (isFile()) return state('error', 'This video will not play on this TV.  It may use a format the TV cannot decode.' + storageNote());
+    // A live channel: a look at its playlist first, which may say it is encrypted (issue #434), so the screen says that.
+    drmLook(cur.origUrl || cur.url, function (kind) {
+      if (myToken !== token) return;
+      if (kind) Log.warn('player', 'This channel is encrypted (' + kind + '): no player here can play it');
+      state('error', kind ? 'This channel is encrypted (DRM), so TiviBro can\'t play it.  It plays only in the app of the service it comes from.' : plain);
+    });
+  }
+  /* A live channel's playlist read through the helper (its variant's too, where the keys usually are) for signs of DRM:
+     SAMPLE-AES keys, or a Widevine, PlayReady or FairPlay key format (AES-128 is plain encryption the players handle).
+     cb(the kind found, or '') within 5 s; '' when it isn't HLS or can't be read. */
+  function drmLook(u, cb) {
+    var done = false, end = function (v) { if (!done) { done = true; cb(v || ''); } };
+    setTimeout(function () { end(''); }, 5000);
+    if (!/^https?:/i.test(String(u || '')) || typeof fetch === 'undefined' || !window.Net) return end('');
+    function read(url) { return fetch(Net.wrap(url, { always: true })).then(function (r) { return r.ok ? r.text() : ''; }); }
+    read(u).then(function (t) {
+      if (!/^\s*#EXTM3U/.test(t)) return end('');
+      var k = drmOf(t); if (k) return end(k);
+      var m = /#EXT-X-STREAM-INF[^\n]*\n\s*([^#\s][^\n]*)/.exec(t);
+      if (!m) return end('');
+      var v = m[1].trim(); try { v = new URL(v, u).href; } catch (e) { return end(''); }
+      return read(v).then(function (t2) { end(drmOf(t2)); });
+    }).catch(function () { end(''); });
+  }
+  // The DRM a playlist's text names, or '': Widevine, PlayReady, FairPlay, or SAMPLE-AES with none named.
+  function drmOf(t) {
+    t = String(t || '');
+    var keys = t.match(/#EXT-X-(?:SESSION-)?KEY:[^\n]*/g) || [];
+    for (var i = 0; i < keys.length; i++) {
+      var x = keys[i];
+      if (/METHOD=NONE/i.test(x) || /METHOD=AES-128/i.test(x) && !/KEYFORMAT=/i.test(x)) continue;
+      if (/edef8ba9-79d6-4ace-a3c8-27dcd51d21ed|widevine/i.test(x)) return 'Widevine';
+      if (/9a04f079-9840-4286-ab92-e65be0885f95|playready/i.test(x)) return 'PlayReady';
+      if (/streamingkeydelivery|skd:\/\//i.test(x)) return 'FairPlay';
+      if (/METHOD=SAMPLE-AES/i.test(x)) return 'SAMPLE-AES';
+    }
+    return '';
   }
 
   /* After the reconnect budget is spent: another pipeline first (each gets half a budget), then
@@ -1476,7 +1554,7 @@ var Player = (function () {
       if (cur.tried && cur.tried[k] && !(k === 'native' && format && !cur.nativeAgain)) continue;
       if (k === 'ts' && (!(window.mpegts && mse()) || hlsOnly())) continue;
       if (k === 'dash' && !mse()) continue;
-      if (k === 'hls' && !(window.Hls && Hls.isSupported() && (isHlsUrl || hlsVariant(cur.origUrl || cur.url)))) continue;
+      if (k === 'hls' && !(window.Hls && Hls.isSupported() && (isHlsUrl || cur.hlsSniffed || hlsVariant(cur.origUrl || cur.url)))) continue;
       if (k === 'native' && cur.tried && cur.tried.native) cur.nativeAgain = 1;
       return k;
     }
@@ -2708,7 +2786,7 @@ var Player = (function () {
   }
 
   return {
-    _test: { reconnect: function (why) { reconnect(token, why || 'test'); }, get holding() { return holding; }, get kind() { return st && st.kind; } },
+    _test: { drmOf: drmOf, reconnect: function (why) { reconnect(token, why || 'test'); }, get holding() { return holding; }, get kind() { return st && st.kind; } },
     PRESETS: PRESETS, memorySafe: memorySafe, lowMemory: lowMemory, get converting() { return !!(cur && cur.conv); }, vodHls: function (u) { return vodHls(u); }, get userPaused() { return !!(st && st.userPaused); }, get memSafe() { return memSafe() ? (typeof Store !== 'undefined' && Store.settings && Store.settings.memSafe === 'on' ? 'turned on in Settings' : safeWhy || (navigator.deviceMemory ? 'this TV has 1 GB of memory or less' : 'an HD or Full HD TV, with about 1 GB of memory')) : ''; }, bind: bind, play: play, _dashProtection: dashProtection, _licBody: licBody, _licUnwrap: licUnwrap, _hasKid: hasKid, _hlsOnly: function (c) { var k = cur; cur = c; try { return hlsOnly(); } finally { cur = k; } }, heardAudio: heardAudio, stop: stop, upgrade: upgrade, togglePause: togglePause, setPaused: setPaused, retryNow: retryNow, resync: resync, get syncBlock() { return cur && st && st.kind === 'native' && syncing() ? cur.syncWhy || 'it plays on the TV\'s own player' : ''; }, get startStatus() { return startStatus(); }, on: on,
     seek: seek, seekTo: seekTo, liveWindow: liveWindow, get tshift() { return !!(cur && cur.tshift); }, liveSeek: liveSeek, applyDisplay: applyDisplay, suspend: suspend, resume: resume,
     audioTracks: function () { return eng && eng.audio ? eng.audio() : []; }, describeTrack: describeTrack, fileAudio: fileAudio,

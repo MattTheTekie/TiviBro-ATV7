@@ -164,10 +164,33 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   ok('searching movies', ms.items.length > 0 && ms.items.every((x) => x.n.toLowerCase().includes(q.toLowerCase())), q);
   const info = await ask('vodinfo', { kind: 'movie', id: mi.items[0].id });
   ok('a movie\'s details', info.n === mi.items[0].n && info.plot && info.year, JSON.stringify(info).slice(0, 200));
+  // My list and watched marks from the phone or a script (discussion #430): idempotent, and seen in the lists.
+  const m0 = mi.items[0].id;
+  const on1 = await ask('vodmine', { kind: 'movie', id: m0, on: true }), on2 = await ask('vodmine', { kind: 'movie', id: m0, on: true });
+  ok('vodmine puts a movie on My list, and asking again changes nothing', on1.mine && on1.changed && on2.mine && !on2.changed, JSON.stringify([on1, on2]));
+  const my = await ask('voditems', { kind: 'movie', cat: '_my' }), inf2 = await ask('vodinfo', { kind: 'movie', id: m0 });
+  ok('…it is in My list, marked mine in the items and the details', my.items.some((x) => x.id === m0 && x.mine === 1) && inf2.mine === true, JSON.stringify(my.items.slice(0, 2)));
+  const off1 = await ask('vodmine', { kind: 'movie', id: m0, on: false });
+  ok('…and off it again', !off1.mine && off1.changed && !(await ask('voditems', { kind: 'movie', cat: '_my' })).items.some((x) => x.id === m0));
+  const w1 = await ask('vodwatched', { kind: 'movie', id: m0, on: true });
+  ok('vodwatched marks a movie watched, seen in its details and the items', w1.watched && w1.changed && (await ask('vodinfo', { kind: 'movie', id: m0 })).w === true && (await ask('voditems', { kind: 'movie', cat: '_all', offset: 0, limit: 5 })).items[0].w === 1);
+  await ask('vodwatched', { kind: 'movie', id: m0, on: false });
+  ok('…and not watched again', !(await ask('vodinfo', { kind: 'movie', id: m0 })).w);
   const si = await ask('voditems', { kind: 'series', cat: '_all' });
   const sinfo = await ask('vodinfo', { kind: 'series', id: si.items[0].id });
   ok('a show\'s seasons and episodes', sinfo.seasons.length > 0 && sinfo.seasons[0].eps.length > 0 && sinfo.seasons[0].eps[0].id, JSON.stringify(sinfo).slice(0, 200));
   const ep = sinfo.seasons[0].eps[1] || sinfo.seasons[0].eps[0];
+  const we = await ask('vodwatched', { kind: 'series', id: si.items[0].id, ep: sinfo.seasons[0].eps[0].id, on: true });
+  ok('vodwatched marks one episode of a show', we.watched && (await ask('vodinfo', { kind: 'series', id: si.items[0].id })).seasons[0].eps[0].w === true);
+  await ask('vodwatched', { kind: 'series', id: si.items[0].id, ep: sinfo.seasons[0].eps[0].id, on: false });
+  // …and it reaches Trakt with the episode's season and number (Trakt stood in for and connected, the show known on TMDB).
+  await ev(() => { window.__tk = []; window.__tw = [Trakt.connected, Trakt.markEpisodes, Series.show]; Trakt.connected = () => true; Trakt.markEpisodes = (id, eps, on) => window.__tk.push([id, eps, on]); Series.show = () => ({ id: 'tmdb:tv:1400' }); });
+  await ask('vodwatched', { kind: 'series', id: si.items[0].id, ep: sinfo.seasons[0].eps[0].id, on: true });
+  await page.waitForFunction(() => window.__tk.length > 0, null, { timeout: 8000 }).catch(() => {});
+  const tkEp = await ev(() => window.__tk);
+  ok('…and Trakt hears of the episode, by its season and number', tkEp.length === 1 && tkEp[0][0] === 'tmdb:tv:1400' && tkEp[0][1][0][0] === sinfo.seasons[0].s && tkEp[0][1][0][1] === sinfo.seasons[0].eps[0].e && tkEp[0][2] === true, JSON.stringify(tkEp));
+  await ask('vodwatched', { kind: 'series', id: si.items[0].id, ep: sinfo.seasons[0].eps[0].id, on: false });
+  await ev(() => { Trakt.connected = window.__tw[0]; Trakt.markEpisodes = window.__tw[1]; Series.show = window.__tw[2]; });
   // The side menu open on the TV when the phone starts it (discussion #36: it stayed drawn over Movies).
   await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(300); await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(400);
   const navWas = await ev(() => document.body.classList.contains('nav-open'));
@@ -321,6 +344,24 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   ok('renamed from the phone', ci.name === 'Phone Named' && ci.renamed && await ev((k) => Library.name(Library.find(k)) === 'Phone Named', ck));
   ci = await ask('chan', { k: ck, op: 'rename', name: '' });
   ok('and back to the provider\'s name', !ci.renamed && ci.name !== 'Phone Named');
+  // A logo of your own (discussion #248): a link, then a small picture, both shown on the TV, then the provider's again.
+  const pngLogo = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+  ci = await ask('chan', { k: ck, op: 'logo', url: 'https://example.org/my-logo.png' });
+  ok('a logo of your own from a link', ci.ownLogo === 1 && ci.logo === 'https://example.org/my-logo.png' && await ev((k) => Views.logoOf(Library.find(k)) === 'https://example.org/my-logo.png', ck), JSON.stringify({ o: ci.ownLogo, l: ci.logo }));
+  ci = await ask('chan', { k: ck, op: 'logo', url: pngLogo });
+  ok('…or a picture from the phone, kept with the edits', ci.ownLogo === 1 && await ev((x) => Store.edits.logos[x.k] === x.u, { k: ck, u: pngLogo }));
+  const badLogo = await ask('chan', { k: ck, op: 'logo', url: 'javascript:alert(1)' }).then(() => 'taken', (e) => String(e.message || e));
+  ok('…not just any address', badLogo !== 'taken' && await ev((x) => Store.edits.logos[x.k] === x.u, { k: ck, u: pngLogo }), badLogo);
+  ci = await ask('chan', { k: ck, op: 'logo', url: 'https://github.com/tv-logo/tv-logos/blob/main/countries/india/and-pictures-in.png' });
+  ok('…a link to a logo\'s GitHub page becomes the picture\'s own link', ci.logo === 'https://raw.githubusercontent.com/tv-logo/tv-logos/main/countries/india/and-pictures-in.png', ci.logo);
+  // A logo of your own that doesn't load: the channel's next logo shows instead (the playlist's here), until it loads again.
+  const provLogo = await ev((k) => { const c = Library.find(k); return c.logo || ''; }, ck);
+  await ask('chan', { k: ck, op: 'logo', url: 'http://127.0.0.1:8077/no-such-logo.png' });
+  await ev((k) => { const c = Library.find(k), im = new Image(); im._c = c; im.onerror = function () { Views.logoFailed(this, this._c); }; im.src = Views.logoOf(c); window.__lgImg = im; }, ck);
+  await page.waitForFunction((k) => Views.logoOf(Library.find(k)) !== 'http://127.0.0.1:8077/no-such-logo.png', ck, { timeout: 15000 }).catch(() => {});
+  ok('…a logo that doesn\'t load gives way to the next one', (await ev((k) => Views.logoOf(Library.find(k)), ck)) === provLogo, await ev((k) => Views.logoOf(Library.find(k)), ck));
+  ci = await ask('chan', { k: ck, op: 'logo', url: '' });
+  ok('…and back to the provider\'s logo', !ci.ownLogo && await ev((k) => !Store.edits.logos[k], ck));
   ci = await ask('chan', { k: ck, op: 'newgroup', name: 'From the phone' });
   const ng = ci.groups.find((x) => x.name === 'From the phone');
   ok('a new group with the channel in it', ng && ng.has === 1 && await ev((id) => Library.channels(id).length === 1, ng.id), JSON.stringify(ci.groups));
