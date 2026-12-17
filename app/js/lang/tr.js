@@ -4050,5 +4050,15 @@ I18n.add('tr', {
   "Every switch for one team.  Turning one off leaves the others, and your other teams, as they are.": "Bir takımın tüm anahtarları.  Birini kapatmak diğerlerini ve diğer takımlarınızı değiştirmez.",
   "No scores for this team anywhere (Sports, the corner, alerts) until you show them: for a game you'll watch later.  On a game's page, Show the score shows that one.": "Siz gösterene kadar bu takımın skoru hiçbir yerde yok (Spor, köşe, uyarılar): sonra izleyeceğiniz bir maç için.  Bir maçın sayfasında Skoru göster yalnızca onu gösterir.",
   "This channel kept stopping for a moment: it plays on the TV's own player from now on.  To change it: {k} > Player…": "Bu kanal sürekli bir an duruyordu: bundan sonra televizyonun kendi oynatıcısında oynar.  Değiştirmek için: {k} > Oynatıcı…",
-  "the channel's menu": "kanalın menüsü"
+  "the channel's menu": "kanalın menüsü",
+  "Results as rows of cards": "Sonuçlar kart sıraları hâlinde",
+  "Each kind of result in a row of its own: posters for movies and shows, logos for channels and programmes.  Off, one list.": "Her sonuç türü kendi sırasında: filmler ve diziler için afişler, kanallar ve programlar için logolar.  Kapalıyken tek liste.",
+  "Balls in play and the last at-bat": "Oyundaki toplar ve son vuruş sırası",
+  "Bottom {n}": "{n}. devre sonu",
+  "Out": "Aut",
+  "Top {n}": "{n}. devre başı",
+  "{n} outs": ["{n} aut", "{n} aut"],
+  "{n} shots": ["{n} şut", "{n} şut"],
+  "★ goal   ● on target   ○ off target   × blocked": "★ gol   ● isabetli   ○ isabetsiz   × engellendi",
+  "★ home run   ● hit   ○ out": "★ home run   ● isabet   ○ aut"
 });

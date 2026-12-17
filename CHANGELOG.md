@@ -4,11 +4,30 @@
 
 <!-- Start each headline with where it applies: [All], [LG webOS], [Android TV], [Phone app] or [Website].  The release notes group by it. -->
 
-## 0.6.0 (alpha 327, 2026-12-16)
+## 0.6.0 (alpha 330, 2026-12-16)
 
 Pre-release: expect rough edges, and keep a backup before installing.
 
-### New in alpha 327
+### New in alpha 330
+
+- **[All] Soccer games drawn on a pitch**: in the MLS, Premier League, Champions League, LaLiga, Serie A, Bundesliga and Ligue 1, each team's shots show where they were taken: goals as stars, shots on target as dots, off target as rings, blocked as crosses, the newest circled.  It shows in the info panel, the guide's details, the Sports cards and a game's banner, and a game's page has every shot so far with the last few in words.
+- **[All] Baseball games drawn on a diamond**: the runners on base, the count and the outs, where the latest balls in play went and the last pitch's speed and type.  A game's page shows every ball in play on the field (home runs, hits and outs) and the latest at-bat's pitches in the strike zone.
+- **[All] Women's college basketball on Sports**: scores, game pages and the court with each team's makes and misses.  Its teams can't be followed in My teams yet.
+- **[All] College basketball games draw on a court too**: like the NBA and WNBA, each team's makes and misses on a court, in the info panel, the guide's details, the Sports cards and a game's page.  College and WNBA courts now have their own, shorter three-point line.
+
+### In alpha 329
+
+- **[All] A Plex title plays the sound track Plex says**: now and then a film's Audio row said English while another language played.  The main cause: some LG TVs list a file's default track first, so a film whose file has English first and Turkish as its default played Turkish when English was picked, from Plex or the Audio row.  TiviBro now matches the track by its language, not its place in the list.  It also picks Plex's track when the file couldn't be checked first, and when the TV lists its tracks a moment after the picture starts.
+- **[All] Typing on the phone no longer fills a problem report's log** (issue #346): every key or letter sent from the phone app was a line of its own, so a report sent right after typing could hold nothing else.  The same thing from the phone in a row is now one line, with a count.
+
+### In alpha 328
+
+- **[All] Search results as rows of cards** (discussion #438): turn on **Settings > Appearance > Search > Results as rows of cards** and each kind of result gets a row of its own (On now, Channels, Coming up, Movies, Shows, Replays), with posters for movies and shows and logos for channels and programmes.  ◀ ▶ moves along a row and ▲ ▼ between them; with one filter on, the results come as a grid.
+- **[All] Fewer closes while zapping with the audio converter on** (issue #435): with dialogue boost (or any sound the converter handles) on, quick zapping could start a new converter, and a check of the new channel, before the last ones had closed, which a TV short of memory couldn't take.  Now one starts only once the last one has gone, and checks of channels zapped past stop.
+- **[All] A channel whose playlist the provider keeps refusing now reconnects** (issue #436): on TiviBro's own player, a live playlist refused every minute or so (HTTP 509) was retried quietly forever, with the picture stopped.  After two failed tries with no video in between, it now reconnects, and tells you if that doesn't help.
+- **[LG webOS] Playback stops when the TV puts TiviBro in the background without saying so** (issue #436): a webOS 25 TV hid TiviBro without the usual notice, and the channel went on loading behind the TV's own screen for an hour.  TiviBro now notices on its own and closes the stream, as it does when the TV tells it.
+
+### In alpha 327
 
 - **[Android TV] The Google Play box build no longer asks for a portrait screen**: a code-scanner piece the phone side uses was locked to portrait, so Google Play turned the Android TV build away.  Neither screen orientation (nor Bluetooth) is required on a box now.
 - **[All] An encrypted channel says so** (issue #434): when no player can open a channel, TiviBro looks at its playlist, and a channel locked with DRM (Widevine, PlayReady, FairPlay), as some free streaming services' channels are, now says it's encrypted and plays only in that service's app, instead of the general "will not play on this TV".

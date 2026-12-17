@@ -4037,5 +4037,15 @@ I18n.add('ar', {
   "Every switch for one team.  Turning one off leaves the others, and your other teams, as they are.": "كل مفاتيح فريق واحد.  إيقاف أحدها يترك البقية وفرقك الأخرى كما هي.",
   "No scores for this team anywhere (Sports, the corner, alerts) until you show them: for a game you'll watch later.  On a game's page, Show the score shows that one.": "لا نتائج لهذا الفريق في أي مكان (الرياضة، الزاوية، التنبيهات) حتى تُظهرها: لمباراة ستشاهدها لاحقًا.  في صفحة المباراة، إظهار النتيجة يُظهر تلك المباراة فقط.",
   "This channel kept stopping for a moment: it plays on the TV's own player from now on.  To change it: {k} > Player…": "كانت هذه القناة تتوقف للحظة مرارًا: ستعمل على مشغّل التلفاز من الآن.  لتغييره: {k} > المشغّل…",
-  "the channel's menu": "قائمة القناة"
+  "the channel's menu": "قائمة القناة",
+  "Results as rows of cards": "النتائج كصفوف من البطاقات",
+  "Each kind of result in a row of its own: posters for movies and shows, logos for channels and programmes.  Off, one list.": "كل نوع من النتائج في صف خاص به: ملصقات للأفلام والمسلسلات، وشعارات للقنوات والبرامج.  عند الإيقاف، قائمة واحدة.",
+  "Balls in play and the last at-bat": "الكرات في اللعب وآخر دور ضرب",
+  "Bottom {n}": "أسفل {n}",
+  "Out": "إقصاء",
+  "Top {n}": "أعلى {n}",
+  "★ goal   ● on target   ○ off target   × blocked": "★ هدف   ● على المرمى   ○ خارج المرمى   × مصدودة",
+  "★ home run   ● hit   ○ out": "★ هوم ران   ● ضربة ناجحة   ○ إقصاء",
+  "{n} outs": ["{n} إقصاء", "{n} إقصاء", "{n} إقصاءان", "{n} إقصاءات", "{n} إقصاء", "{n} إقصاء"],
+  "{n} shots": ["{n} تسديدة", "{n} تسديدة", "{n} تسديدتان", "{n} تسديدات", "{n} تسديدة", "{n} تسديدة"]
 });
