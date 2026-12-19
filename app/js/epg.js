@@ -27,7 +27,7 @@ var Epg = (function () {
 
   var cache = new Map();        // guide key -> { at, list:[{s,e,t,d}] }
   var listeners = [];
-  var queue = [], inflight = 0, MAX = 3, TTL = 20 * 60 * 1000;
+  var queue = [], inflight = 0, MAX = 3, TTL = 20 * 60 * 1000, EMPTY_MS = 5 * 60 * 1000;
   var xmlMode = false, xmlReady = false, icons = {}, matched = {}, chList = [], status = { at: 0, sources: [] };
   // Public guide fill-in: channel key -> guide id ("epgpw:US/464745"), its guide channels, how it went.
   var pubMatched = {}, pubList = [], pubStatus = null, pubForce = false, pubGen = 0, PUB_ID = /^\w+:[A-Z]{2}\//;
@@ -421,7 +421,9 @@ var Epg = (function () {
         return { s: s + off, e: e + off, t: U.b64utf8(p.title), d: U.b64utf8(p.description) };
       }).filter(function (p) { return p.e > p.s && isFinite(p.s); }).sort(function (a, b) { return a.s - b.s; });
       answered();
-      cache.set(k, { at: Date.now(), list: untangle(list) });
+      // An empty answer counts as an answer: asked again in 5 minutes, not on every redraw (issue #346: one
+      // channel's guide asked for every second or two while it played, which also pushed the player's lines out of the log).
+      cache.set(k, { at: list.length ? Date.now() : Date.now() - TTL + EMPTY_MS, list: untangle(list) });
       if (xmlMode) vote(ch, list);
       emit(k);
     }).catch(function (e) { failed(e); cache.set(k, { at: Date.now() - TTL + 60000, list: [] }); });
@@ -492,7 +494,7 @@ var Epg = (function () {
   function ask(ch) {
     var k = ch.k, hit = cache.get(k);
     if (hit && hit.pending) return;
-    if (hit && Date.now() - hit.at < TTL && hit.list.length) { if (xmlMode) vote(ch, hit.list); return; }
+    if (hit && Date.now() - hit.at < TTL) { if (xmlMode && hit.list.length) vote(ch, hit.list); return; }
     cache.set(k, { at: hit ? hit.at : 0, list: hit ? hit.list : [], pending: true });
     queue.push({ ch: ch, t: Date.now() });
     if (queue.length > 60) queue.splice(0, queue.length - 60);
@@ -692,6 +694,8 @@ var Epg = (function () {
           if (!r.ok) throw Object.assign(new Error(U.httpSays(r.status)), { status: r.status });
           var unzipped = !!r.headers.get('x-unzipped');                 // the helper did it
           var gz = !src.xfer && /\.gz($|\?)/.test(src.url);              // direct connection: unzip here
+          // .xz (discussion #449): only the helper unpacks it (the TV's own xzcat); the browser can't.
+          if (!src.xfer && /\.xz($|\?)/.test(src.url)) { try { r.body.cancel(); } catch (e) {} throw new Error('This TV can only read .xz guides through the network helper.  Set Settings > Playback > Connection to Automatic, or use the .xml or .xml.gz address.'); }
           if (gz && typeof DecompressionStream === 'undefined') { try { r.body.cancel(); } catch (e) {} throw new Error('This TV can only read .gz guides through the network helper.  Set Settings > Playback > Connection to Automatic, or use the plain .xml address.'); }
           var size = +(r.headers.get('x-raw-length') || r.headers.get('content-length')) || 0, bytes = 0, raw = r.body;
           // Unzipped by the helper: progress counts the zipped bytes it has downloaded, not the XML.

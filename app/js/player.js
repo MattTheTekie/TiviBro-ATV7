@@ -523,7 +523,13 @@ var Player = (function () {
       (mpd && (mpd.Period_asArray || [].concat(mpd.Period || [])) || []).forEach(function (per) {
         (per.AdaptationSet_asArray || [].concat(per.AdaptationSet || [])).forEach(function (as) {
           fix(as);
-          (as.Representation_asArray || [].concat(as.Representation || [])).forEach(fix);
+          var reps = as.Representation_asArray || [].concat(as.Representation || []);
+          reps.forEach(fix);
+          /* Protection written on each Representation only (issue #452: SIC, from AWS MediaPackage): dash.js 4 reads
+             it from the AdaptationSet, so it never asked for a key and the picture waited for one for ever.  The
+             first Representation's goes up to its AdaptationSet. */
+          var own = as.ContentProtection_asArray || as.ContentProtection, rp = reps[0] && (reps[0].ContentProtection_asArray || reps[0].ContentProtection);
+          if (!(own && [].concat(own).length) && rp) { as.ContentProtection_asArray = [].concat(rp); as.ContentProtection = rp; fixed++; }
         });
       });
     } catch (e) { Log.warn('player', 'ClearKey: the stream\'s protection could not be read (' + e.message + ')'); }
@@ -1576,7 +1582,9 @@ var Player = (function () {
     cur.late[failed] = 1;
     var isHlsUrl = /\.m3u8(\?|$)/i.test(cur.origUrl || cur.url);
     // After a channel has played, a pipeline failing is mostly the connection: its HLS version before the TV player.
-    var order = isHlsUrl ? ['hls', 'native'] : !format && cur.live && !cur.timeshift && cur.everPlayed && hlsVariant(cur.origUrl || cur.url) ? ['ts', 'hls', 'native'] : ['ts', 'native', 'hls'];
+    /* DASH: only the TV player is left, and not with a licence (issues #450 to #452: SIC's .mpd was tried on the
+       MPEG-TS player, which can't read it). */
+    var order = isDash(cur.origUrl || cur.url) ? (cur.ch && cur.ch.drm ? [] : ['native']) : isHlsUrl ? ['hls', 'native'] : !format && cur.live && !cur.timeshift && cur.everPlayed && hlsVariant(cur.origUrl || cur.url) ? ['ts', 'hls', 'native'] : ['ts', 'native', 'hls'];
     for (var i = 0; i < order.length; i++) {
       var k = order[i];
       if (cur.late[k] || (cur.bad && cur.bad[k])) continue;
@@ -1778,6 +1786,14 @@ var Player = (function () {
       cur.conv.checked = true; cur.conv.played = true;
       if (cur.conv.t > 5 && t > cur.conv.t / 2) { cur.conv.base = 0; video._tbOffset = 0; Log.info('player', 'The TV player shows the movie\'s own times'); }
       else if (st.kind !== 'native' && cur.conv.t > 0 && Convert.first) firstFrame(myToken, cur.conv);
+    }
+    /* The TV's player can change its mind (The Polar Express on the C2: the movie's own time on the first look, then
+       counting from the seek again, so the next ◀ went to 0 s and the movie started over).  Whichever reading is
+       nearer where the movie was is the right one, every look. */
+    else if (cur.conv && st.kind === 'native' && st.started && cur.conv.checked && cur.conv.t > 5 && t > 0 && !video.seeking && isFinite(cur.pos)) {
+      var asOwn = t, asSeek = t + cur.conv.t, own = cur.conv.base === 0, gap = Math.min(20, cur.conv.t / 2);
+      if (own && Math.abs(asSeek - cur.pos) + gap < Math.abs(asOwn - cur.pos)) { cur.conv.base = cur.conv.t; video._tbOffset = cur.conv.t; Log.info('player', 'The TV player counts from the seek again (' + Math.round(t) + 's in)'); }
+      else if (!own && Math.abs(asOwn - cur.pos) + gap < Math.abs(asSeek - cur.pos)) { cur.conv.base = 0; video._tbOffset = 0; Log.info('player', 'The TV player shows the movie\'s own times now'); }
     }
     if (st.started && video.readyState > 0 && !video.seeking) cur.pos = t + base();
     /* A movie's place by the clock too: how long it has been playing since this try started there.  The TV
@@ -2625,9 +2641,11 @@ var Player = (function () {
     t = Math.max(0, t);
     cur.pos = t; cur.floor = t;                          // you chose the place: reconnects start from here
     if (st) { st.from = t; st.playMs = 0; }
-    if (!playing()) { cur.startAt = t; return; }        // reconnecting: the new connection starts there
-    // Converted sound is a stream: a new conversion from there.
+    /* Converted sound is a stream: a new conversion from there, also while the last one is still starting (a seek
+       made while a resume or the last seek was loading only set where the next connection starts, and the one
+       already starting carried on from the old place: The Polar Express on the C2, ◀ to 32 min, back where it was). */
     if (cur.conv) { cur.startAt = Math.max(0.1, t); cur.retries = 0; Log.info('player', 'Seek to ' + Math.round(t) + 's: restarting the converted stream there'); start(token); return; }
+    if (!playing()) { cur.startAt = t; return; }        // reconnecting: the new connection starts there
     if (st) { st.lastMove = Date.now(); st.seekDone = st.lastMove; }      // what follows is the seek's refill (spoolFar)
     video.currentTime = t;
     if (eng && eng.reanchor) eng.reanchor();

@@ -4,13 +4,35 @@
 
 <!-- Start each headline with where it applies: [All], [LG webOS], [Android TV], [Phone app] or [Website].  The release notes group by it. -->
 
-- **[All] Plex lowers the quality by itself when a server away from home can't keep up**: a 4K movie that kept stopping to load from a server over the internet now drops to the next quality after two stops, says so on screen, and that server's next titles start there for a few hours, as Plex's own apps do.  A quality picked in Options > Plex > Quality always wins.  On the home network it still asks first.
+- **[All] Rewinding a movie whose sound is converted no longer jumps to the start**: when the TV's player changed how it counts time after a seek (the movie's own time, then from the seek), the next ◀ went to 0 s and the movie started over.  The place is now read whichever way the TV counts, every moment.  A rewind made while the movie was still starting (after Resume, or the last rewind) was lost and it played on from the old place; it now starts again from where you chose.
 
-## 0.6.0 (alpha 332, 2026-12-17)
+## 0.6.0 (alpha 337, 2026-12-18)
 
 Pre-release: expect rough edges, and keep a backup before installing.
 
-### New in alpha 332
+### New in alpha 337
+
+- **[All] The "Your provider has a problem" card goes as soon as the channel plays** (issue #346): when the provider failed a few times and the channel then started on the TV's player, the card stayed over the picture for 20 seconds.  The channel's "Still starting" menu also notes in the log which choice was picked.
+
+### In alpha 336
+
+- **[Android TV] Opening TiviBro from Downloader or another launcher opens the TV app** (discussion #453): a plain launch on a box could start the phone remote's screen ("Open TiviBro on your TV") instead of TiviBro itself.  On a TV it now always opens TiviBro; the phone screen is still there for its pairing links.
+
+### In alpha 335
+
+- **[All] DASH channels with ClearKey written on each stream quality play** (issue #452): channels such as SIC, whose stream names its protection on every quality instead of once, waited for a key that was never asked for and showed no picture.  Live ClearKey channels also no longer open a new key session every time they reload their stream list.
+- **[All] DASH channels that show no picture aren't tried on the MPEG-TS player** (issues #450 and #451): it can't read a DASH stream, so it only failed and ended the tries early.  Zapping quickly between live DASH channels also no longer leaves an error behind ("reading 'getStreamId'").
+
+### In alpha 334
+
+- **[All] The provider's per-channel guide no longer asks again every second** (issue #346): with a guide source as well, a channel the provider had no programmes for was asked for on every redraw while it played, hundreds of requests that also pushed the player's own lines out of the log.  An empty answer now holds for 5 minutes.
+
+### In alpha 333
+
+- **[All] Guides compressed as .xz** (discussion #449): an XMLTV guide in .xml.xz now loads like a .xml.gz one, unpacked by the network helper with the TV's own xz tool.
+- **[All] Plex lowers the quality by itself when a server away from home can't keep up**: a 4K movie that kept stopping to load from a server over the internet now drops to the next quality after two stops, says so on screen, and that server's next titles start there for a few hours, as Plex's own apps do.  A quality picked in Options > Plex > Quality always wins.  On the home network it still asks first.
+
+### In alpha 332
 
 - **[LG webOS] The network helper no longer restarts over dropped connections** (issue #446): on older TVs, a provider or device dropping a connection the helper wasn't watching counted as a crash, and three in a minute restarted the helper mid-play.  They're logged as a warning now and don't count.
 
