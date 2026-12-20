@@ -4,13 +4,48 @@
 
 <!-- Start each headline with where it applies: [All], [LG webOS], [Android TV], [Phone app] or [Website].  The release notes group by it. -->
 
-- **[All] Rewinding a movie whose sound is converted no longer jumps to the start**: when the TV's player changed how it counts time after a seek (the movie's own time, then from the seek), the next ◀ went to 0 s and the movie started over.  The place is now read whichever way the TV counts, every moment.  A rewind made while the movie was still starting (after Resume, or the last rewind) was lost and it played on from the old place; it now starts again from where you chose.
-
-## 0.6.0 (alpha 337, 2026-12-18)
+## 0.6.0 (alpha 345, 2026-12-20)
 
 Pre-release: expect rough edges, and keep a backup before installing.
 
-### New in alpha 337
+### New in alpha 345
+
+- **[All] Watch from the start finds your Plex and Jellyfin movies**: a movie the guide had matched was never found there in alpha 344.  Its row is now also on the Movies on now screen (Hold OK), movies on now are looked up ahead so the rows are there the first time a menu opens, and a movie found while a menu is open says so.
+
+### In alpha 344
+
+- **[All] Watch a movie from the start**: when a channel is showing a movie that's also in your Plex, Jellyfin or your provider's movies, TiviBro offers to play it from the beginning (Yellow), and the channel menu has Watch from the start while it's on.  Movies only for now.  Settings > Movies and shows > Offer movies from the start turns it off.
+- **[All] Plex and Jellyfin search as you type**: the keyboard stays on the left instead of a box over the screen, results fill in on the right from the third letter, and suggestions show under the keys.
+- **[All] Off in the player's Dialogue boost menu turns everything off**: night mode and even volume stayed on, and had to be switched off one by one.
+
+### In alpha 343
+
+- **[All] A movie's chapter marks no longer stay on a live channel's bar**: after a Plex movie with chapters, its white ticks showed on the bar of the next live channel.
+- **[Phone app] Listening on the phone puts back TV speakers and a soundbar together** (LG's WOW Orchestra): when you stopped listening, the TV's sound stayed on its speakers only, because the way it was put back knew only single outputs.
+- **[LG webOS] A try at H.264 Baseline on TiviBro's own player** (issue #346): on webOS 6 and older, a channel set to TiviBro's player (the channel's menu > Player…) now declares its Baseline video to the TV as Constrained Baseline, which may bring the picture back there.  Channels left on Automatic still go to the TV's player.
+
+### In alpha 342
+
+- **[LG webOS] Channels in H.264 Baseline play on the TV's own player on older TVs** (issue #346): on a webOS 6 TV such channels showed black on TiviBro's player though every frame decoded (the new picture check showed it).  On webOS 6 and older they now go to the TV's player by themselves, remembered for the channel; a player picked for the channel still wins.
+
+### In alpha 341
+
+- **[All] A game's channels in your language first** (discussion #414): on Sports, the channels showing a game list those in your audio language first, then your fallback language, then the rest, by the tag in front of their names (DE:, AT:, US| and so on).  Settings > Audio and subtitles > Audio language and Fallback audio language choose them.
+
+### In alpha 340
+
+- **[All] A picture check in the log** (issue #346): six seconds after a channel starts on TiviBro's own player, the log says how many frames the TV decoded and dropped, how far the clock moved, and the stream's codecs, so a black picture that still "plays" can be told apart from a stream that isn't arriving.
+
+### In alpha 339
+
+- **[All] Problem reports keep the player's lines with detailed logging on** (issue #346): requests logged every second or two filled the log and pushed out what the player did, and a long report lost the start of the app's log.  Detailed logging's lines now take at most half the log, and a report too long for GitHub leaves those out first, then the oldest network requests.
+
+### In alpha 338
+
+- **[LG webOS] A rooted TV no longer forgets it can update itself** (discussion #36): right after the TV was turned on, the Homebrew Channel could be slow to answer, and TiviBro then said for the whole session that updates need a computer.  It now asks again, and only says so when the Homebrew Channel really isn't there.
+- **[All] Rewinding a movie whose sound is converted no longer jumps to the start**: when the TV's player changed how it counts time after a seek (the movie's own time, then from the seek), the next ◀ went to 0 s and the movie started over.  The place is now read whichever way the TV counts, every moment.  A rewind made while the movie was still starting (after Resume, or the last rewind) was lost and it played on from the old place; it now starts again from where you chose.
+
+### In alpha 337
 
 - **[All] The "Your provider has a problem" card goes as soon as the channel plays** (issue #346): when the provider failed a few times and the channel then started on the TV's player, the card stayed over the picture for 20 seconds.  The channel's "Still starting" menu also notes in the log which choice was picked.
 

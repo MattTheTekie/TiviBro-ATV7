@@ -4061,5 +4061,21 @@ I18n.add('tr', {
   "{n} shots": ["{n} şut", "{n} şut"],
   "★ goal   ● on target   ○ off target   × blocked": "★ gol   ● isabetli   ○ isabetsiz   × engellendi",
   "★ home run   ● hit   ○ out": "★ home run   ● isabet   ○ aut",
-  "This kept stopping to load, so it plays at {x} now, as fast as {y} can send it.  Options > Plex > Quality changes it.": "Sürekli yüklenmek için duruyordu, bu yüzden artık {y} sunucusunun gönderebildiği hızda, {x} olarak oynuyor.  Seçenekler > Plex > Kalite ile değiştirebilirsiniz."
+  "This kept stopping to load, so it plays at {x} now, as fast as {y} can send it.  Options > Plex > Quality changes it.": "Sürekli yüklenmek için duruyordu, bu yüzden artık {y} sunucusunun gönderebildiği hızda, {x} olarak oynuyor.  Seçenekler > Plex > Kalite ile değiştirebilirsiniz.",
+  "This channel plays on the TV's own player: it sends a kind of video TiviBro's player showed black on this TV.  To change it: {k} > Player…": "Bu kanal televizyonun kendi oynatıcısında oynar: TiviBro oynatıcısının bu televizyonda siyah gösterdiği bir video türü gönderiyor.  Değiştirmek için: {k} > Player…",
+  "night mode and even volume too": "gece modu ve dengeli ses de",
+  "A movie on a channel that is also in your Plex, Jellyfin or your provider's movies: TiviBro offers to watch it from the start there (Yellow), and the channel menu has Watch from the start.": "Bir kanaldaki film Plex'inizde, Jellyfin'inizde veya sağlayıcınızın filmlerinde de varsa: TiviBro onu orada baştan izlemeyi önerir (Yellow) ve kanal menüsünde Baştan izle vardır.",
+  "From your Jellyfin": "Jellyfin'inizden",
+  "From your provider's movies": "Sağlayıcınızın filmlerinden",
+  "Offer movies from the start": "Filmleri baştan izlemeyi öner",
+  "That movie could not be played.": "Bu film oynatılamadı.",
+  "Watch from the start is in the channel menu.": "Baştan izle kanal menüsünde.",
+  "{x} is in your Jellyfin too.": "{x} Jellyfin'inizde de var.",
+  "{x} is in your Plex too.": "{x} Plex'inizde de var.",
+  "{x} is in your provider's movies too.": "{x} sağlayıcınızın filmlerinde de var.",
+  "Nothing found for {x}": "{x} için bir şey bulunamadı",
+  "Space": "Boşluk",
+  "Suggestions": "Öneriler",
+  "TV keyboard": "TV klavyesi",
+  "Type 3 letters or more": "En az 3 harf yazın"
 });

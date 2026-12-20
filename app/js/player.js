@@ -166,6 +166,44 @@ var Player = (function () {
     setTimeout(function () { start(my); }, 0);      // not from inside the watchdog's own tick
     return true;
   }
+  /* H.264 Baseline (not Constrained Baseline: avc1.4200xx) on an older LG TV goes to the TV's own player (issue #346: on a
+     webOS 6 TV such channels "played" on TiviBro's player, 288 frames decoded in 6 s and the clock moving, with the
+     screen black; the same channel in High profile showed).  Remembered for the channel when it plays there, like the
+     other switches; a player chosen for the channel (the channel's menu > Player…) wins.  true when it switched. */
+  function baselineSwitch(codecs) {
+    if (!/(^|,)\s*avc1\.4200/i.test(codecs || '') || !cur || !cur.live || cur.timeshift || cur.tshift || cur.conv) return false;
+    // Seen on webOS 6 (Chromium 79); newer TVs are left alone until one shows the same.
+    var chrome = +((/Chrome\/(\d+)/.exec(navigator.userAgent) || [])[1] || 0);
+    if (!chrome || chrome >= 88 || (typeof Platform !== 'undefined' && Platform.android) || channelEngine(cur.ch) || !engineOk('native') || syncing() || boxOn()) return false;
+    Log.info('player', 'H.264 Baseline video (' + codecs + '): this TV shows it on its own player; switching to it for this channel');
+    cur.noSwap = true; cur.swapFrom = null; cur.retries = 0;
+    notice(T('This channel plays on the TV\'s own player: it sends a kind of video TiviBro\'s player showed black on this TV.  To change it: {k} > Player…', { k: menuKey() }));
+    var my = token;
+    useEngine('native');
+    setTimeout(function () { start(my); }, 0);      // not from inside the demuxer's own event
+    return true;
+  }
+  /* The other way to show them, for a channel set to TiviBro's player (the channel's menu > Player…): on the same older
+     TVs, pure Baseline is declared to the TV's decoder as Constrained Baseline (avc1.42c0..), the profile these
+     channels nearly always really are and the one TVs' decoders are made for.  An experiment for issue #346: if it
+     shows the picture, the switch above can go.  Once, for every MediaSource from now on. */
+  (function baselineMime() {
+    var chrome = +((/Chrome\/(\d+)/.exec(typeof navigator !== 'undefined' ? navigator.userAgent : '') || [])[1] || 0);
+    if (!chrome || chrome >= 88 || typeof MediaSource === 'undefined' || !MediaSource.prototype || MediaSource.prototype._tbBase) return;
+    var add = MediaSource.prototype.addSourceBuffer;
+    MediaSource.prototype._tbBase = true;
+    MediaSource.prototype.addSourceBuffer = function (mime) {
+      var m = String(mime || '');
+      if (/avc1\.4200/i.test(m)) {
+        var fixed = m.replace(/avc1\.4200/ig, 'avc1.42c0');
+        if (!MediaSource.isTypeSupported || MediaSource.isTypeSupported(fixed)) {
+          if (typeof Log !== 'undefined') Log.info('player', 'H.264 Baseline declared to the TV as Constrained Baseline (' + fixed.replace(/^.*codecs="?|"$/g, '') + ')');
+          arguments[0] = fixed;
+        }
+      }
+      return add.apply(this, arguments);
+    };
+  })();
   function bufferEnd() {
     if (!video) return 0;
     var b = video.buffered, e = 0;
@@ -662,13 +700,14 @@ var Player = (function () {
     });
     var gotData = false;
     m.on(mpegts.Events.MEDIA_INFO, function (mi) {
-      gotData = true; if (st) st.gotInfo = true; if (mi && mi.mimeType) Log.debug('player', 'Stream codecs: ' + mi.mimeType);
+      gotData = true; if (st) st.gotInfo = true; if (mi && mi.mimeType) { cur.tsMime = (/codecs="?([^"]+)/.exec(mi.mimeType) || [])[1] || ''; Log.debug('player', 'Stream codecs: ' + mi.mimeType); }
       var has = { a: !!(mi && mi.hasAudio !== false), v: !!(mi && mi.hasVideo !== false) };
       if (mi && (has.a || has.v) && (has.a !== tr.a || has.v !== tr.v) && !cur.tsTracks) {
         cur.tsTracks = has;
         Log.info('player', 'This stream has ' + (has.v ? 'no sound' : 'no picture') + ': playing what it has');
         return fail('net', 'tracks', false, true);
       }
+      if (baselineSwitch(cur.tsMime)) return;
       media(Caps.fromMpegts(mi));
     });
     /* The demuxer's own errors and its stream ending are handled a moment later, not inside its event: handling them
@@ -1554,6 +1593,20 @@ var Player = (function () {
      this only acts on a TV that has counted them before (FRAMES_SEEN, kept), 5 s into the playing.  Then the
      TV's own player is tried, and remembered for the channel when it plays (playmemo.js). */
   var FRAMES_SEEN = 'tivibro.framesSeen';
+  /* Six seconds after a live channel starts on TiviBro's own player: what the TV's decoder did with it, in the log
+     (issue #346: channels that "played" by every measure here while the screen stayed black; frames decoded and
+     dropped, and the clock moving, tell a decoder showing nothing from a stream not arriving). */
+  function pictureCheck(my, s) {
+    if (!cur || !cur.live || cur.timeshift || !s || (s.kind !== 'ts' && s.kind !== 'hls')) return;
+    var t0 = video.currentTime, f0 = framesShown();
+    setTimeout(function () {
+      if (my !== token || st !== s || !video) return;
+      var q = null; try { q = video.getVideoPlaybackQuality ? video.getVideoPlaybackQuality() : null; } catch (e) {}
+      var shown = framesShown(), dropped = q ? q.droppedVideoFrames : video.webkitDroppedFrameCount;
+      Log.info('player', 'Picture check after 6 s: ' + (shown >= 0 ? (shown - Math.max(0, f0)) + ' frames decoded' : 'frame count unknown') + (typeof dropped === 'number' ? ', ' + dropped + ' dropped' : '') +
+        ', clock moved ' + (video.currentTime - t0).toFixed(1) + 's, ' + video.videoWidth + 'x' + video.videoHeight + (video.paused ? ', paused' : '') + (s.kind === 'ts' && cur.tsMime ? ' (' + cur.tsMime + ')' : ''));
+    }, 6000);
+  }
   function framesShown() {
     try {
       var q = video.getVideoPlaybackQuality ? video.getVideoPlaybackQuality() : null;
@@ -1870,6 +1923,7 @@ var Player = (function () {
         lastPlay[plKey(cur && cur.ch)] = now;
         Log.info('player', 'Playing after ' + (now - st.at) + 'ms with ' + ahead.toFixed(1) + 's buffered' + (ahead < p.prebuffer ? ' (prebuffer timed out)' : '') + (video.videoHeight ? ', ' + video.videoWidth + 'x' + video.videoHeight : '') +
           (cur.dataMs ? ' (first data ' + cur.dataMs + 'ms, first picture ' + (cur.picMs || cur.dataMs) + 'ms)' : ''));
+        pictureCheck(token, st);
         if (cur.live && !cur.timeshift && !cur.tshift && window.PlayMemo) { if (!channelEngine(cur.ch)) PlayMemo.worked(cur.ch, st.kind, cur.usual); PlayMemo.started(memoHost()); }
         if (bf.length && video.currentTime < first && !cur.startAt) { try { video.currentTime = first + 0.05; } catch (e) {} }
         st.growAt = now;
@@ -2132,6 +2186,8 @@ var Player = (function () {
       knownDur: +(opts.dur || (opts.meta && opts.meta.dur)) || 0,      // a recording's length (an MPEG-TS file says none)
       media: opts.media || (opts.meta && opts.meta.media) || null, opts: opts };
     padConverted();
+    // A movie on a live channel that's in Plex, Jellyfin or the provider's movies: offered from the start (fromstart.js).
+    if (window.FromStart) { if (cur.live && !cur.timeshift && !cur.tshift) FromStart.tuned(ch); else FromStart.left(); }
     // Audio sync: the delay kept for this channel, or this movie or episode, before the player is chosen.
     if (window.AvSync) AvSync.use(AvSync.keyFor(ch, opts), (opts.meta && opts.meta.title) || (ch && ch.n) || '');
     // keepTrying: a channel known to work here (back from its backups during an outage) retries

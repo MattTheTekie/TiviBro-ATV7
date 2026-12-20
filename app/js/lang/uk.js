@@ -4048,5 +4048,21 @@ I18n.add('uk', {
   "{n} shots": ["{n} удар", "{n} удари", "{n} ударів"],
   "★ goal   ● on target   ○ off target   × blocked": "★ гол   ● у площину   ○ повз   × заблоковано",
   "★ home run   ● hit   ○ out": "★ хоум-ран   ● хіт   ○ аут",
-  "This kept stopping to load, so it plays at {x} now, as fast as {y} can send it.  Options > Plex > Quality changes it.": "Відео постійно зупинялося на завантаження, тому тепер воно йде в якості {x}, з тією швидкістю, яку може дати {y}.  Змінити: Параметри > Plex > Якість."
+  "This kept stopping to load, so it plays at {x} now, as fast as {y} can send it.  Options > Plex > Quality changes it.": "Відео постійно зупинялося на завантаження, тому тепер воно йде в якості {x}, з тією швидкістю, яку може дати {y}.  Змінити: Параметри > Plex > Якість.",
+  "This channel plays on the TV's own player: it sends a kind of video TiviBro's player showed black on this TV.  To change it: {k} > Player…": "Цей канал відтворюється власним плеєром телевізора: він надсилає відео, яке плеєр TiviBro показував на цьому телевізорі чорним екраном.  Щоб змінити: {k} > Player…",
+  "night mode and even volume too": "і нічний режим, і рівну гучність",
+  "A movie on a channel that is also in your Plex, Jellyfin or your provider's movies: TiviBro offers to watch it from the start there (Yellow), and the channel menu has Watch from the start.": "Фільм на каналі, який є і у вашому Plex, Jellyfin або у фільмах провайдера: TiviBro запропонує подивитися його там спочатку (Yellow), а в меню каналу є «Дивитися спочатку».",
+  "From your Jellyfin": "З вашого Jellyfin",
+  "From your provider's movies": "З фільмів провайдера",
+  "Offer movies from the start": "Пропонувати фільми спочатку",
+  "That movie could not be played.": "Не вдалося відтворити цей фільм.",
+  "Watch from the start is in the channel menu.": "«Дивитися спочатку» є в меню каналу.",
+  "{x} is in your Jellyfin too.": "{x} є і у вашому Jellyfin.",
+  "{x} is in your Plex too.": "{x} є і у вашому Plex.",
+  "{x} is in your provider's movies too.": "{x} є і у фільмах провайдера.",
+  "Nothing found for {x}": "Нічого не знайдено за запитом {x}",
+  "Space": "Пробіл",
+  "Suggestions": "Підказки",
+  "TV keyboard": "Клавіатура телевізора",
+  "Type 3 letters or more": "Введіть щонайменше 3 літери"
 });
