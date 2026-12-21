@@ -4,11 +4,36 @@
 
 <!-- Start each headline with where it applies: [All], [LG webOS], [Android TV], [Phone app] or [Website].  The release notes group by it. -->
 
-## 0.6.0 (alpha 345, 2026-12-20)
+## 0.6.0 (alpha 351, 2026-12-21)
 
 Pre-release: expect rough edges, and keep a backup before installing.
 
-### New in alpha 345
+### New in alpha 351
+
+- **[LG webOS] Plex keeps HDR when the server converts**: TiviBro now asks Plex for HEVC, so a server with HEVC encoding on (Plex Pass, Settings > Transcoder > Enable HEVC video Encoding) converts an HDR film to a lower quality in HDR10, as Plex's own app gets it, instead of an ordinary picture.  It plays on the TV's own player.  Servers without HEVC encoding send H.264 as before.
+
+### In alpha 350
+
+- **[All] Plex and Jellyfin keep the quality you set**: a server away from home that kept stopping to load went down a quality by itself (since alpha 333).  Now it stays at your quality and the lower one is only offered; Settings > Plex (or Jellyfin) > Lower the quality by itself brings the old way back.
+
+### In alpha 349
+
+- **[All] Very big channel lists: the public guide looks for fewer channels when it finds next to none**: on a list of about 58,000 channels it looked for 30,000 and found 166, and TiviBro could close right after it began.  After a pass like that it looks for 5,000, the ones it found first, then your own.
+
+### In alpha 348
+
+- **[All] A movie's chapter marks no longer follow you to live TV**: going from a Plex movie or show straight to a channel still left its white ticks on the channel's bar (alpha 343 only cleared them when playback stopped first).
+
+### In alpha 347
+
+- **[All] The guide takes less memory without the network helper too**: when TiviBro reads a guide itself, it held the whole file in memory along with the programmes it kept.  It now keeps only the programmes, about a third less.
+
+### In alpha 346
+
+- **[All] Channels your provider switched off stay off**: with an Xtream Codes login, channels in categories the provider no longer lists (languages or countries turned off in its own dashboard) still showed up in Other groups and first in Sports.  They're left out now.
+- **[All] Big guides take far less memory while they load**: the network helper held most of a big guide in memory while reading it, which on TVs with about 1 GB could close TiviBro a minute after it started.  It now uses about a third of that.
+
+### In alpha 345
 
 - **[All] Watch from the start finds your Plex and Jellyfin movies**: a movie the guide had matched was never found there in alpha 344.  Its row is now also on the Movies on now screen (Hold OK), movies on now are looked up ahead so the rows are there the first time a menu opens, and a movie found while a menu is open says so.
 

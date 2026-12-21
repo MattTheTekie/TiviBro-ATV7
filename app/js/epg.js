@@ -554,6 +554,11 @@ var Epg = (function () {
       if (m[7]) { var sign = m[7][0] === '-' ? -1 : 1; t -= sign * ((+m[7].slice(1, 3)) * 60 + (+m[7].slice(3, 5))) * 60000; }
       return t;
     }
+    /* A string kept past the piece of the file it came from, as a copy of its own: a regex match is a slice that keeps
+       the whole piece alive (V8 sliced strings, 13 characters and longer), so the guide's titles and descriptions
+       held the whole file in memory, markup and all, while the budget counted only their own length (as
+       service/guide.js own(), which issues #448 and #471 found).  Joined to a space and cut again: a new string. */
+    function own(s) { return s.length < 13 ? s : (' ' + s).slice(1); }
     function unesc(s) {
       return s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')
         .replace(/&apos;/g, "'").replace(/&#x([0-9a-f]+);/gi, function (a, n) { return String.fromCharCode(parseInt(n, 16)); })
@@ -618,12 +623,12 @@ var Epg = (function () {
           var c, lastC = 0;
           while ((c = CH.exec(buf))) {
             lastC = CH.lastIndex;
-            var id = unesc(c[1]);
+            var id = own(unesc(c[1]));
             if (!id.trim()) continue;            // <channel id="">: no programme can point at it
             // Every name the guide gives the channel (issue #370: many list it under several), the first one shown.
             var dns = [], DN = /<display-name[^>]*>([\s\S]*?)<\/display-name>/g, dm;
             while ((dm = DN.exec(c[2]))) { var dv = unesc(dm[1]).trim(); if (dv && dns.indexOf(dv) < 0) dns.push(dv); }
-            var name = dns[0] || id;
+            var name = own(dns[0] || id);
             inFile++;
             if (chans.length < 30000) chans.push([id, name]);
             if (P) {
@@ -643,7 +648,7 @@ var Epg = (function () {
                   if (!(pid in past) || past[pid] < cs[z][1]) past[pid] = cs[z][1];
                 }
               }
-              if (wantP[id] && !icons[pid]) { var pi = /<icon[^>]*src="([^"]+)"/.exec(c[2]); if (pi) icons[pid] = unesc(pi[1]); }
+              if (wantP[id] && !icons[pid]) { var pi = /<icon[^>]*src="([^"]+)"/.exec(c[2]); if (pi) icons[pid] = own(unesc(pi[1])); }
               continue;
             }
             for (var di = 0; di < (dns.length || 1); di++) {
@@ -656,7 +661,7 @@ var Epg = (function () {
                 want[id] = 1; if (!(id in past) || past[id] < names[kx]) past[id] = names[kx];
               }
             }
-            if (want[id] && !icons[id]) { var ic = /<icon[^>]*src="([^"]*)"/.exec(c[2]); if (ic) icons[id] = unesc(ic[1]); }
+            if (want[id] && !icons[id]) { var ic = /<icon[^>]*src="([^"]*)"/.exec(c[2]); if (ic) icons[id] = own(unesc(ic[1])); }
           }
           RE.lastIndex = 0;
           var m, last = lastC;
@@ -676,7 +681,7 @@ var Epg = (function () {
             var t = /<title[^>]*>([\s\S]*?)<\/title>/.exec(m[2]);
             var de = /<desc[^>]*>([\s\S]*?)<\/desc>/.exec(m[2]);
             if (budget && (used > budget || (!out[ch] && used > budget * 0.85))) { left[ch] = 1; continue; }
-            var tt = t ? withSub(unesc(t[1]), m[2]) : '', dd = de ? unesc(de[1]).slice(0, budget && used > budget / 2 ? 100 : descMax) : '';
+            var tt = t ? own(withSub(unesc(t[1]), m[2])) : '', dd = de ? own(unesc(de[1]).slice(0, budget && used > budget / 2 ? 100 : descMax)) : '';
             used += 60 + tt.length + dd.length;
             var pg = { s: s, e: e, t: tt, d: dd };
             var fl = self.progFlag(m[2]); if (fl) self.readFlag(fl, pg);
@@ -1638,6 +1643,17 @@ var Epg = (function () {
     pubMatched = c.pubMatch || {};
     pubList = c.channels || [];
     pubStatus = { at: c.at || 0, countries: c.countries || [], filled: Object.keys(pubMatched).length, asked: c.asked || 0, sources: c.report || [], took: c.took || 0 };
+    pubYield(pubStatus.asked, pubStatus.filled);
+  }
+  /* How much the last public guide pass found for this playlist ({ asked, filled }), kept across starts: pubPick
+     reads it before this start's stored copy is in.  With asked and filled given, keeps them. */
+  function pubYield(asked, filled) {
+    var all = {}, id = (P() || {}).id || 'p';
+    try { all = JSON.parse(localStorage.getItem('tivibro.pubYield') || '{}') || {}; } catch (e) {}
+    if (asked == null) return all[id] || null;
+    all[id] = { asked: asked, filled: filled };
+    try { localStorage.setItem('tivibro.pubYield', JSON.stringify(all)); } catch (e) {}
+    return all[id];
   }
   // When to look again after every public guide file failed, per playlist (the helper keeps the guide).
   function pubRetry(id, at) {
@@ -1651,14 +1667,22 @@ var Epg = (function () {
      for costs the app memory per channel, and on a 187,000-channel playlist it came on top of a reload
      and the TV closed TiviBro (issue #24).  Your own groups and Favorites, recent channels and shown
      groups come first. */
-  var PUB_MAX = 30000;
+  var PUB_MAX = 30000, PUB_LOW = 5000;
+  /* A pass over thousands of channels that found next to none (issues #473, #474: 166 of 30,000 on a 57,682-channel
+     list, and the TV closed TiviBro right after the pass began, three times in an hour) looks for PUB_LOW next time:
+     the channels it found first, then your own, so what it fills stays filled. */
+  function pubCap() {
+    var y = pubYield();
+    return y && y.asked >= 10000 && y.filled < y.asked * 0.02 ? PUB_LOW : PUB_MAX;
+  }
   function pubPick(miss) {
-    if (miss.length <= PUB_MAX) return miss;
-    var mine = {}, e = Store.edits, rank = function (c) { return mine[c.k] || (e.hiddenGroups && e.hiddenGroups[c.g] ? 3 : 2); };
+    var cap = pubCap();
+    if (miss.length <= cap) return miss;
+    var mine = {}, e = Store.edits, rank = function (c) { return pubMatched[c.k] ? 0 : mine[c.k] || (e.hiddenGroups && e.hiddenGroups[c.g] ? 3 : 2); };
     (e.recent || []).forEach(function (k) { mine[k] = 1; });
     if (Library.customGroups) Library.customGroups().forEach(function (g) { g.items.forEach(function (k) { mine[k] = 1; }); });
-    var out = miss.map(function (c, i) { return { c: c, r: rank(c), i: i }; }).sort(function (a, b) { return a.r - b.r || a.i - b.i; }).slice(0, PUB_MAX).map(function (x) { return x.c; });
-    Log.info('epg', 'Public guide: ' + miss.length + ' channels have no guide; looking for the first ' + PUB_MAX + ' (your groups, recent channels and shown groups first)');
+    var out = miss.map(function (c, i) { return { c: c, r: rank(c), i: i }; }).sort(function (a, b) { return a.r - b.r || a.i - b.i; }).slice(0, cap).map(function (x) { return x.c; });
+    Log.info('epg', 'Public guide: ' + miss.length + ' channels have no guide; looking for the first ' + cap + (cap < PUB_MAX ? ' (the last pass found few)' : '') + ' (your groups, recent channels and shown groups first)');
     return out;
   }
   // Over 20,000 channels: a list big enough that the public guide is handled as on a TV short of memory.
