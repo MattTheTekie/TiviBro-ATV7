@@ -1103,6 +1103,26 @@ const pOwn = (async () => {
   ok('a seek made while the last seek is still starting restarts the converted stream there', /sound converted from 1920s/.test(starts[starts.length - 1] || ''), starts.slice(-2).join(' | '));
 })();
 
+// ---- a converted movie from its first seconds starts at 0, and one odd look of the clock changes nothing ----
+// (St. Denis Medical on an onn 4K: dialogue boost took over 3 s in, and the subtitles ran 3 s early.)
+const pEarly = (async () => {
+  const tick = () => new Promise(r => setImmediate(r));
+  const conv = { on: () => true, plan: () => Promise.resolve({ conv: { src: 'http://p/plex/k/library/parts/9/ep.mkv', fmt: 'mkv', a: 0, codec: 'eac3', channels: 6, dur: 1800 } }), link: (c) => 'http://127.0.0.1:47811/convert/k/movie.mkv?t=' + c.t,
+    ensureKey: () => Promise.resolve(), key: 'k', noAc3: () => false };
+  const f = setup({ convert: conv });
+  f.P.play({ n: 'Early', url: 'http://p/plex/k/library/parts/9/ep.mkv' }, { live: false, startAt: 3, meta: { plex: true } });
+  await tick(); await tick(); await tick();
+  const st = f.logs.filter(l => /^Start "Early"/.test(l)).pop() || '';
+  ok('a conversion asked for 3 s in starts at the beginning', /sound converted from 0s/.test(st), st);
+  const g = setup({ convert: conv });
+  g.P.play({ n: 'Odd', url: 'http://p/plex/k/library/parts/9/ep.mkv' }, { live: false, startAt: 600, meta: { plex: true } });
+  await tick(); await tick(); await tick();
+  g.video.currentTime = 600; g.feed(600, 620); g.run(1000);              // the movie's own times
+  g.video.currentTime = 2; g.run(400);                                    // one odd look
+  g.video.currentTime = 601; g.run(400);
+  ok('one odd look of a box player\'s clock leaves the subtitles where they were', g.P.position > 595 && g.P.position < 610 && !g.logs.some(l => /counts from the seek again/.test(l)), g.P.position + ' ' + g.logs.slice(-2).join(' | '));
+})();
+
 // ---- live pause's buffer plays on the HLS player even with the Player set to the TV's own (issue #180) ----
 {
   t = setup({ settings: { engine: 'native' } });
@@ -1122,6 +1142,27 @@ const pOwn = (async () => {
   b.video.error = { code: 4, message: 'MEDIA_ELEMENT_ERROR: Format error' }; b.video.l.error.forEach(f => f()); b.run(3000);
   ok('an empty rewind buffer that never played: handed back to play without it, no "No player could open"', handed && handed.n === 'Empty buffer' && !b.logs.some(l => /No player could open/.test(l)),
     b.logs.filter(l => /Start|rewind|No player|trying/.test(l)).join(' | '));
+}
+
+// ---- the TV's player, paused for a refill, reads no further than its own limit: play on, don't reconnect ----
+{
+  const h = setup({});
+  h.P.play({ n: 'Odyssey', url: 'http://p/movie/u/p/419151.mkv' }, { live: false, meta: { title: 'Odyssey', farServer: true } });   // a far Plex server: 18 s asked
+  h.feed(0, 9); h.run(3000);
+  const k0 = /with native engine/.test(h.logs.find(l => /^Start "Odyssey"/.test(l)) || '') ? 'native' : '?';
+  h.run(9000);                                              // plays through the 9 s it has: runs dry
+  h.feed(0, 9 + 10); h.run(1500);                           // reads 10 s more, then no further while paused
+  const n0 = h.made.length; h.run(9000);
+  ok('the TV\'s player holding 10 s and reading no further: plays on, no reconnect', k0 === 'native' && h.logs.some(l => /reads no further while paused; playing on/.test(l)) && !h.logs.some(l => /No data from the provider/.test(l)) && h.made.length === n0,
+    k0 + ' ' + h.logs.filter(l => /dry|Start|holds|No data|Playing/.test(l)).join(' | '));
+}
+
+// ---- an MKV movie the TV's player refused: not the built-in demuxer (MPEG-TS only), straight to giving up (the converter's try) ----
+{
+  const t = setup({});
+  t.P.play({ n: 'Leashes', url: 'http://p/movie/u/p/874697.mkv' }, { live: false });
+  t.video.error = { code: 4, message: 'MEDIA_ELEMENT_ERROR: Format error' }; t.video.l.error.forEach(f => f()); t.run(2000);
+  ok('an MKV the TV refused: no 15 s waits on the built-in demuxer', !t.logs.some(l => /Trying the built-in demuxer/.test(l)) && !t.made.some(x => x.kind === 'ts'), t.logs.filter(l => /Start|Trying|No player/.test(l)).join(' | '));
 }
 
 // ClearKey keys written every way playlists write them (OTT Navigator's and IPTVnator's forms): all the same key.
@@ -1212,7 +1253,7 @@ const pOwn = (async () => {
   ok('Plex audio: nothing in that language, none', pt(tv, { exact: true, i: 0, n: 5, lang: 'fre' }) === null);
 }
 
-Promise.all([p152, pFar, pOwn]).then(() => {
+Promise.all([p152, pFar, pOwn, pEarly]).then(() => {
   if (fail) { console.log(fail + ' player test(s) failed'); process.exit(1); }
   console.log('all player tests passed');
 });

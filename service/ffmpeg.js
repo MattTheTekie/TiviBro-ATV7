@@ -28,11 +28,14 @@ var crypto = require('crypto'), zlib = require('zlib'), cp = require('child_proc
 var Storage = require('./storage');
 
 /* ---------- the release (the lead fills in the hashes after running the build) ---------- */
-var TAG = 'ffmpeg-7.1-tb9';   // tb9: bwdif (Multiview's interlaced channels); tb8: dovi_rpu crop (a cropped Dolby Vision picture's L5 bars cleared, either way, any profile), the sup muxer and demuxer, dynaudnorm and volume; tb7: VC-1, VP8/VP9, MPEG-1, ALAC, WMA and LATM decoders, MPEG-PS, ASF, Ogg and WAV files, spdif (IEC 61937) out; tb6: the dialogue boost filters (highpass, equalizer, acompressor, alimiter); tb5: built for speed (-O3, not --enable-small) and with HLS, for Multiview; tb4: no L5 letterbox for a cropped remux; tb3: dovi_rpu with p81 (Dolby Vision 7 as 8.1, convert.js); tb2: video decoders and JPEG for seek previews
+var TAG = 'ffmpeg-7.1-tb10';   // tb10: Android NDK builds for the Android TV app (bionic: a Fire TV on Android 9 killed the musl one with SIGSYS, #486), webOS builds byte-identical to tb9; tb9: bwdif (Multiview's interlaced channels); tb8: dovi_rpu crop (a cropped Dolby Vision picture's L5 bars cleared, either way, any profile), the sup muxer and demuxer, dynaudnorm and volume; tb7: VC-1, VP8/VP9, MPEG-1, ALAC, WMA and LATM decoders, MPEG-PS, ASF, Ogg and WAV files, spdif (IEC 61937) out; tb6: the dialogue boost filters (highpass, equalizer, acompressor, alimiter); tb5: built for speed (-O3, not --enable-small) and with HLS, for Multiview; tb4: no L5 letterbox for a cropped remux; tb3: dovi_rpu with p81 (Dolby Vision 7 as 8.1, convert.js); tb2: video decoders and JPEG for seek previews
 var BASE = 'https://github.com/ohmybahgosh/TiviBro/releases/download/' + TAG + '/';
 var SHA256 = {
   armv7: 'b23e041ef7c7a7240bd589e82c27039e2af392e84121de873f6e3501f4d1ab34',
-  aarch64: 'def4d06da48a4a20edaec16c440ad2bd9dcdce909e84016d264250f7b3f6d04e'
+  aarch64: 'def4d06da48a4a20edaec16c440ad2bd9dcdce909e84016d264250f7b3f6d04e',
+  // The Android TV app's (android/tv bundleTools, through scripts/ffmpeg/bundle.sh): never downloaded by the helper.
+  'android-armv7': 'e9918e2f1135be3b695eada30736f0ed56d2bc9e0dc415fbf61f10891c711520',
+  'android-aarch64': '9c8e2ccb2755820d0b9e9adb94d5e2cfd97db353e09ee6b407aec95157da9233'
 };
 var MAX_BYTES = 16 * 1024 * 1024;           // the .gz is about 3 MB; anything far bigger is not it
 
@@ -110,8 +113,21 @@ function version(bin, cb) {
   });
 }
 
+/* ---------- a system that stops the converter ----------
+   Some boxes' Android (Fire TV on Android 9, issue #486) kills the converter with SIGSYS as soon as it converts: a
+   call it makes is not allowed there, though "ffmpeg -version" runs.  Every channel then tried it and failed, with
+   dialogue boost on all of them.  Once seen, the converter counts as failed for the rest of this run of the helper,
+   so the app plays as it is (and says why in Settings). */
+var blockedWhy = '';
+function blocked(why) {
+  if (blockedWhy) return;
+  blockedWhy = why;
+  log({ lv: 'warn', event: 'converter blocked by the system', why: why });
+}
+
 /* ---------- status ---------- */
 function status(cb) {
+  if (blockedWhy) return cb({ state: 'failed', error: blockedWhy, blocked: true, where: where() });
   if (st.state === 'downloading') return cb(copy(st));
   var bin = binary();
   if (!bin) {
@@ -339,9 +355,9 @@ function handle(req, res, ALLOW) {
   send(res, ALLOW, 404, { error: 'unknown converter route' });
 }
 
-module.exports = { unameM: unameM,
+module.exports = { unameM: unameM, blocked: blocked,
   setLog: function (f) { logFn = f; }, TAG: TAG,
   // For other downloads of the helper's (soundpack.js): redirects followed, old TVs' certificates handled.
   download: function (url, file, max, onProgress, cb) { fetchTo(url, file, 5, onProgress, cb, false, max); }, sha256: sha256, BASE: BASE, SHA256: SHA256, arch: arch, binary: binary, fastBinary: fastBinary, status: status, get: get, remove: remove, handle: handle, prepare: prepare, bundled: bundled,
-  _config: function (o) { if (o.base) cfg.base = o.base; if (o.sums) cfg.sums = o.sums; if (o.bundle !== undefined) cfg.bundle = o.bundle; if (o.arch !== undefined) cfg.arch = o.arch; if (o.reset) { cfg = { base: BASE, sums: SHA256, bundle: BUNDLE }; fast = { path: '', no: false, cbs: [] }; st = { state: 'none', percent: 0, error: '' }; verCache = {}; } }
+  _config: function (o) { if (o.base) cfg.base = o.base; if (o.sums) cfg.sums = o.sums; if (o.bundle !== undefined) cfg.bundle = o.bundle; if (o.arch !== undefined) cfg.arch = o.arch; if (o.reset) { blockedWhy = ''; cfg = { base: BASE, sums: SHA256, bundle: BUNDLE }; fast = { path: '', no: false, cbs: [] }; st = { state: 'none', percent: 0, error: '' }; verCache = {}; } }
 };

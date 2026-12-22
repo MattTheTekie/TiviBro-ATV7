@@ -4,11 +4,49 @@
 
 <!-- Start each headline with where it applies: [All], [LG webOS], [Android TV], [Phone app] or [Website].  The release notes group by it. -->
 
-## 0.6.0 (alpha 351, 2026-12-21)
+## 0.6.0 (alpha 358, 2026-12-22)
 
 Pre-release: expect rough edges, and keep a backup before installing.
 
-### New in alpha 351
+### New in alpha 358
+
+- **[All] Movies and Shows open even when the provider won't send its whole list**: some providers cut the connection while sending every movie at once, though they answer one category at a time.  TiviBro now lists the categories and reads each one when you open it, as some other players do.
+
+### In alpha 357
+
+- **[All] Subtitles stay in step when Dialogue boost starts a few seconds into an episode**: the sound is converted from the start instead, so the subtitles no longer run a few seconds early (seen with Plex on an Android TV box).  A single odd reading of the box's clock no longer moves them away for a moment, and one missed answer from the helper no longer leaves the rest of the episode with late or missing lines.
+- **[All] A TV, box or phone set to a language TiviBro doesn't have yet uses a close one instead of English**: Bosnian, Serbian and Montenegrin get Croatian, Belarusian, Kazakh and Kyrgyz get Russian, and Catalan and Galician get Spanish.  Dates and times still follow the TV's own language, and Settings > Language can pick any language.
+- **[Phone app] The widgets and the TV sound tile are named in Ukrainian, Croatian, Hindi and Arabic too.**
+- **[Website] tivibro.app offers your own language**: a visitor whose browser is set to one of the site's languages gets a small bar at the top to read the page in it.  "No thanks" hides it for good in that browser.  The thank-you list's counts and the newest video and sports texts are translated in every language too.
+
+### In alpha 356
+
+- **[Android TV] The audio converter is now built for Android itself**: Dialogue boost, Night mode and sound the box can't play work again on boxes whose system stopped the old converter, such as Fire TV on Android 9.  It uses Android's own system library, so it only makes calls Android allows.
+
+### In alpha 355
+
+- **[Android TV] A box whose system stops the audio converter no longer tries it on every channel**: on some Fire TV models on Android 9 the system ends the converter the moment it starts.  After the first time, TiviBro plays channels as they are, without Dialogue boost, and Settings shows why.
+
+- **[All] Sports reads a country tag at the end of a channel's name too**: a game's channels named like "DAZN 1 DE" or "Sky Sport |AT|" now come first when they're in your language, as "DE: ..." names already did.
+
+### In alpha 354
+
+- **[Android TV] A new launcher icon and banner**: the V sits well inside the round icon Google TV draws, and the banner's name has room around it, at every screen density.
+- **[Android TV] In the Google Play build, picture in picture starts only from Options**: Home no longer shrinks the picture there by itself, as Google Play's TV rules ask.  The GitHub build keeps Settings > Playback > Picture in picture on Home.  The small window now names what plays on Android 13 and newer.
+
+### In alpha 353
+
+- **[LG webOS] Big Plex films from a server away from home stop reconnecting over and over**: paused to refill, the TV's own player reads only about 10 seconds ahead of a 4K film, while TiviBro waited for 18 and then reconnected, again and again.  It now plays on with what the TV's player holds, and if it still runs out, the film goes through TiviBro's own read-ahead.
+
+### In alpha 352
+
+- **[All] An MKV or MP4 movie the TV's player refuses goes straight to the audio converter**: before, TiviBro first tried its built-in player, which only reads live-TV streams, and waited about 15 seconds for a picture six times over.  On a TV with 1 GB that could close TiviBro before the converter got its turn.
+- **[All] Fewer "TiviBro hit an error" reports for a provider that's down**: a failed read left behind by the live-TV player after the provider stopped answering is now logged as a warning.
+- **[All] Plex and Jellyfin end the server's conversion when you stop**: stopping, switching to another title, or changing quality, audio or subtitles while watching now tells the server to stop converting the old stream, as Plex's own apps do.  Before, it kept the server busy for a minute or more and the next start was slower beside it.
+- **[All] Plex files with one sound track start sooner**: TiviBro takes the sound from Plex's own details instead of reading the start of the file first, which took a few seconds from a server away from home.
+- **[Android TV] Plex keeps HDR when the server converts, on boxes too**: a box whose player decodes HEVC 10-bit (most 4K boxes) now asks Plex for HEVC as the TV does, so an HDR film converted to a lower quality stays in HDR10 when the server has HEVC encoding on.
+
+### In alpha 351
 
 - **[LG webOS] Plex keeps HDR when the server converts**: TiviBro now asks Plex for HEVC, so a server with HEVC encoding on (Plex Pass, Settings > Transcoder > Enable HEVC video Encoding) converts an HDR film to a lower quality in HDR10, as Plex's own app gets it, instead of an ordinary picture.  It plays on the TV's own player.  Servers without HEVC encoding send H.264 as before.
 

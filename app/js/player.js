@@ -1058,7 +1058,10 @@ var Player = (function () {
     }
     if (conv) {
       // A converted movie starts where it should be (resume, reconnect, seek): the stream begins there.
-      if (cur.startAt) { conv.t = cur.startAt; cur.startAt = 0; }
+      /* Not from the first few seconds: the TV's player can either count from the seek or show the movie's own times,
+         and from 3 s the two can't be told apart (tick), so the clock and subtitles stayed 3 s ahead (St. Denis
+         Medical on an onn 4K: dialogue boost took over 3 s in).  From the start instead. */
+      if (cur.startAt) { conv.t = cur.startAt > 5 ? cur.startAt : 0; cur.startAt = 0; }
       conv.base = conv.t || 0; conv.checked = false;
       url = Convert.link(conv);
       // On a box with its own player on, the box plays the converted stream too (its AC-3 to the receiver).
@@ -1416,6 +1419,7 @@ var Player = (function () {
   }
   /** The provider this channel comes from, for what playmemo.js learns about it. */
   function memoHost() { return cur ? hostOf(cur.origUrl || cur.url) : ''; }
+  var NOT_TS = /\.(mkv|mp4|m4v|mov|avi|webm|wmv|asf|ogv|3gp)(\?|$)/i;   // movie files the built-in demuxer can't read
   function nextEngine(failed) {
     cur.tried = cur.tried || {};
     cur.tried[failed] = 1;
@@ -1427,6 +1431,10 @@ var Player = (function () {
       if (cur.tried[k]) continue;
       if (cur.late && cur.late[k]) continue;      // it already showed no picture for this channel (issue #73)
       if (k === 'ts' && (!(window.mpegts && mse()) || hlsOnly())) continue;
+      /* A movie file the TV's player refused (an MKV or MP4): the built-in demuxer reads MPEG-TS and FLV only, so it
+         waited 15 s for a picture six times over while the helper sent the file again each time, and a 1 GB TV
+         closed TiviBro before the converter's try (rescue) came.  Straight to that instead. */
+      if (k === 'ts' && isFile() && NOT_TS.test(cur.origUrl || cur.url)) continue;
       if (k === 'dash' && !mse()) continue;
       if (k === 'hls' && !(window.Hls && Hls.isSupported() && (isHlsUrl || cur.hlsSniffed || hlsVariant(cur.origUrl || cur.url)))) continue;
       return k;
@@ -1845,10 +1853,15 @@ var Player = (function () {
        nearer where the movie was is the right one, every look. */
     else if (cur.conv && st.kind === 'native' && st.started && cur.conv.checked && cur.conv.t > 5 && t > 0 && !video.seeking && isFinite(cur.pos)) {
       var asOwn = t, asSeek = t + cur.conv.t, own = cur.conv.base === 0, gap = Math.min(20, cur.conv.t / 2);
-      if (own && Math.abs(asSeek - cur.pos) + gap < Math.abs(asOwn - cur.pos)) { cur.conv.base = cur.conv.t; video._tbOffset = cur.conv.t; Log.info('player', 'The TV player counts from the seek again (' + Math.round(t) + 's in)'); }
-      else if (!own && Math.abs(asOwn - cur.pos) + gap < Math.abs(asSeek - cur.pos)) { cur.conv.base = 0; video._tbOffset = 0; Log.info('player', 'The TV player shows the movie\'s own times now'); }
+      var flip = own ? Math.abs(asSeek - cur.pos) + gap < Math.abs(asOwn - cur.pos) : Math.abs(asOwn - cur.pos) + gap < Math.abs(asSeek - cur.pos);
+      /* Only when two looks in a row agree: one odd reading from a box's player (a rebuffer) moved the subtitles a
+         whole seek away until the next look, and they vanished and came back. */
+      cur.conv.flips = flip ? (cur.conv.flips || 0) + 1 : 0;
+      if (cur.conv.flips >= 2 && own) { cur.conv.flips = 0; cur.conv.base = cur.conv.t; video._tbOffset = cur.conv.t; Log.info('player', 'The TV player counts from the seek again (' + Math.round(t) + 's in)'); }
+      else if (cur.conv.flips >= 2) { cur.conv.flips = 0; cur.conv.base = 0; video._tbOffset = 0; Log.info('player', 'The TV player shows the movie\'s own times now'); }
     }
-    if (st.started && video.readyState > 0 && !video.seeking) cur.pos = t + base();
+    // (Not while one odd look waits for a second: cur.pos is what the next look is measured against.)
+    if (st.started && video.readyState > 0 && !video.seeking && !(cur.conv && cur.conv.flips)) cur.pos = t + base();
     /* A movie's place by the clock too: how long it has been playing since this try started there.  The TV
        player can report a time that lags far behind on a file it can't seek in precisely (issue #57: a
        resume at 3110 s reported 2828 s, and every reconnect after went back there), or stop updating it. */
@@ -2020,9 +2033,19 @@ var Player = (function () {
         if (eng && eng.edge && cur.live && !cur.timeshift && !cur.tshift) eng.edge();
         var pr2 = playIt(); if (pr2 && pr2.catch) pr2.catch(function () {});
         state('playing');
+      } else if (st.kind === 'native' && isFile() && ahead >= NATIVE_HOLD && now - (st.growAt || st.refillSince) > 6000) {
+        /* The TV's own player, paused for a refill, reads only so far ahead and then stops: a 4K film at 18 Mbps from a
+           far Plex server held 10 s and never the 18 asked, so after 20 s it was called "no data" and reconnected, again
+           and again (The Odyssey on a C2, Dec 21).  What it holds is what it will hold: play on. */
+        Log.info('player', 'The TV\'s player holds ' + ahead.toFixed(1) + 's ahead and reads no further while paused; playing on');
+        st.refilling = false; st.lastMove = now;
+        var pr3 = playIt(); if (pr3 && pr3.catch) pr3.catch(function () {});
+        state('playing');
       } else if (now - st.refillSince > 3000 && now - (st.growAt || st.refillSince) > (cur.server ? SERVER_QUIET : 4000)) {
         // Nothing has arrived for 4s: the provider stopped sending.  A fresh connection usually
-        // comes with a burst, so reconnect rather than wait it out.
+        // comes with a burst, so reconnect rather than wait it out.  A far Plex server's film goes through the
+        // helper's read-ahead instead (spoolFar), which a fresh connection to the TV's player wouldn't help.
+        if (spoolFar(myToken)) return;
         st.refilling = false;
         cur.starved = true;
         reconnect(myToken, 'No data from the provider, reconnecting');
@@ -2745,6 +2768,7 @@ var Player = (function () {
      server away from home (meta.farServer) gets the same: its upload is often barely faster than the film, and a
      start on 2 s ran dry a few seconds in. */
   var SERVER_START = 8, SERVER_REFILL = 12, SERVER_QUIET = 20000;
+  var NATIVE_HOLD = 4;      // seconds the TV's paused player holds that count as "full" when it reads no further
   function padConverted() {
     cur.server = !!(cur.meta && (cur.meta.serverConvert || cur.meta.farServer));
     if (!cur.server || cur.preview) return;
