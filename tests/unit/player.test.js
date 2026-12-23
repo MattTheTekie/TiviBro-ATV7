@@ -446,6 +446,26 @@ const p152 = (async () => {
   panels[0].buttons[0].action();
   for (let i = 0; i < 5; i++) await new Promise(r => setImmediate(r));
   ok('#152: "Try it once" reads the file and plays it through the converter', asked3.length === 1 && t3.logs.some(l => /through the audio converter/.test(l)), t3.logs.slice(-4));
+
+  // Issue #501: the provider's server answers the file with an error (ffmpeg: "Server returned 5XX"): the TV's player
+  // calls that a format error, but the message says the provider isn't sending it.
+  const conv5 = Object.assign({}, conv, { probe: () => Promise.reject(new Error('could not read the file: Error opening input files: Server returned 5XX Server Error reply')) });
+  const t5 = setup({ convert: conv5 });
+  t5.P.play({ n: 'Provider 5XX', url: 'http://p/movie/u/p/501.mp4' }, { live: false });
+  for (let i = 0; i < 20 && !/^error/.test(t5.states[t5.states.length - 1] || ''); i++) { t5.video.error = { code: 4 }; (t5.video.l.error || []).forEach(f => f()); if (t5.last() && t5.last().h && t5.last().h.err) t5.last().h.err('MediaError', 'FormatUnsupported', {}); t5.run(3000); await new Promise(r => setImmediate(r)); }
+  for (let i = 0; i < 4; i++) await new Promise(r => setImmediate(r));
+  const ls5 = t5.states[t5.states.length - 1];
+  ok('#501: a file the provider\'s server refuses says so, not "a format"', /provider is not sending this video right now \(error 5XX\)/.test(ls5) && !/format/.test(ls5), ls5);
+
+  // Issues #502/#503: H.264 in 10-bit, refused by the TV: the converter copies the picture, so it isn't tried, and the
+  // error says what the picture is.
+  const tried10 = [], conv10 = Object.assign({}, conv, { probe: () => Promise.resolve({ video: 'h264', vprofile: 'High 10', pix: 'yuv420p10le', audio: [{ codec: 'aac', channels: 2 }], duration: 6000 }), useConv: () => tried10.push(1) });
+  const t10 = setup({ convert: conv10 });
+  t10.P.play({ n: 'Hi10', url: 'http://p/movie/u/p/502.mkv' }, { live: false });
+  for (let i = 0; i < 20 && !/^error/.test(t10.states[t10.states.length - 1] || ''); i++) { t10.video.error = { code: 4 }; (t10.video.l.error || []).forEach(f => f()); if (t10.last() && t10.last().h && t10.last().h.err) t10.last().h.err('MediaError', 'FormatUnsupported', {}); t10.run(3000); await new Promise(r => setImmediate(r)); }
+  for (let i = 0; i < 4; i++) await new Promise(r => setImmediate(r));
+  const ls10 = t10.states[t10.states.length - 1];
+  ok('#502: 10-bit H.264 says so and skips the converter', /H\.264 in 10-bit/.test(ls10) && !t10.logs.some(l => /through the audio converter/.test(l)), ls10);
 })();
 
 t = setup();

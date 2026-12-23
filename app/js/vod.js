@@ -229,7 +229,7 @@ var Vod = (function () {
       movieTmdb(it).then(function (t) {
         if (t || !Media.guideLookup || !MediaStore.tmdbToken()) return t;
         // None from the provider: TMDB by the movie's name and year, sure matches only ('strong').
-        var c = typeof Series !== 'undefined' && Series.clean ? Series.clean(it.name) : { t: it.name, y: '' };
+        var c = provTitle(it.name);
         return Media.guideLookup(c.t, it.year || c.y, 'strong').then(function (r) { var m = /^tmdb:([0-9]+)$/.exec(String(r && r.metadata && r.metadata.id || '')); return m ? m[1] : ''; }, function () { return ''; });
       }).then(function (t) { if (t) Trakt.markMovie('tmdb:' + t, on); else Log.info('trakt', 'Not sent to Trakt: no TMDB id for the movie "' + it.name + '"'); }, function () {});
       return;
@@ -1349,7 +1349,8 @@ var Vod = (function () {
     var d = data[kind];
     if (!d) return [];
     var counts = memo(d, 'counts', function () { var n = {}; d.items.forEach(function (it) { n[it.cat] = (n[it.cat] || 0) + 1; }); return n; });
-    var mine = E().myList.filter(function (k) { return k.charAt(k.indexOf(':') + 1) === (kind === 'series' ? 's' : 'm'); }).length;
+    // My list's count is what it shows: a title the provider no longer lists isn't counted (issue #496: 3, with 1 shown).
+    var mine = byKeys(d, E().myList).length;
     var cw = continueList().length;
     var out = [];
     var codes = Object.keys(d.langs || {}).filter(Boolean);
@@ -1734,7 +1735,7 @@ var Vod = (function () {
     if (!tmdbOn()) return cb('');
     var noted = function (id) { return function (t) { if (!t) trNote(name, 'the provider has none, and TMDB has no YouTube trailer for ' + id); cb(t); }; };
     if (/^[0-9]+$/.test(String(tmdbId || '')) && MediaStore.tmdbToken()) return MediaMoviePage.trailerFor('tmdb:' + tmdbId, noted('tmdb:' + tmdbId));
-    var c = typeof Movies !== 'undefined' && Movies.clean ? Movies.clean(String(name || '').replace(/^\s*[A-Z]{2,3}\s*[-|:\u2502\u2503\u258f\u258e\u258d\u258c\u2595\u2758\uff5c\u2022\u00b7]\s+/, '')) : { t: name, y: '' };
+    var c = provTitle(name);
     var k = c.t + '|' + (year || c.y || '');
     if (!c.t || !Media.guideLookup) return cb('');
     if (tmdbMv[k] !== undefined) return tmdbMv[k] ? MediaMoviePage.trailerFor(tmdbMv[k], noted(tmdbMv[k])) : cb('');
@@ -1982,10 +1983,30 @@ var Vod = (function () {
     if (!m || !m.plot) return null;
     return { title: cleanTitle(it), year: it.year || m.year || '', plot: m.plot, genre: m.genre || '' };
   }
-  function cleanTitle(it) {
-    var n = String(it.name || '').replace(/^\s*[A-Z0-9]{2,4}(?:-[A-Z]{2,3})?\s*[-|:]\s+/, '');
-    var c = typeof Movies !== 'undefined' && Movies.clean ? Movies.clean(n) : { t: n };
-    return c.t || n;
+  function cleanTitle(it) { return provTitle(it.name).t || String(it.name || ''); }
+  /* A provider's movie name as a title and year for TMDB: "EN - Elf (2003) [4K]", and names in fields, "Undefeatable |
+     1993 | TR-ENG" (ich0x on issue #499: TMDB was asked for the whole of it).  The fields after the first that are a
+     year give the year; language, quality and other short tags are left out. */
+  var FIELD = /\s*[|\u2502\u2503\u258f\u258e\u258d\u258c\u2595\u2758\uff5c]\s*/;
+  var TAG_FIELD = /^(?:[A-Z]{2,3}(?:[-\/+][A-Z]{2,3})*|multi(?:-?sub)?|vostfr|sub|dub|(?:u|f)?hd|sd|4k|uhd|hdr\d*|hevc|[0-9]{3,4}p)$/i;
+  function provTitle(name) {
+    var n = String(name || '').replace(/^\s*(?=[A-Z0-9]*[A-Z])[A-Z0-9]{2,4}(?:-[A-Z]{2,3})?\s*[-|:\u2502\u2503\u258f\u258e\u258d\u258c\u2595\u2758\uff5c\u2022\u00b7]\s+/, '');
+    var parts = n.split(FIELD).filter(function (x) { return x.trim(); }), years = [], t = '', y;
+    parts.forEach(function (x) {
+      x = x.trim();
+      var m = /^\(?((?:19|20)\d\d)\)?$/.exec(x);
+      if (m) { years.push(m[1]); return; }
+      if (!t && !TAG_FIELD.test(x)) t = x;
+    });
+    // "1917 | 2019": a title that is a number like a year, then the year.
+    if (!t && years.length > 1) t = years.shift();
+    y = years[0] || '';
+    // A year in brackets and [tags] in the title itself: "Elf (2003) [4K]".
+    var m2 = /\(((?:19|20)\d\d)\)/.exec(t || '');
+    if (m2) { if (!y) y = m2[1]; t = t.replace(m2[0], ' '); }
+    if (t) t = t.replace(/\[[^\]]*\]/g, ' ').replace(/\s{2,}/g, ' ').trim();
+    var c = typeof Movies !== 'undefined' && Movies.clean ? Movies.clean(t || n) : { t: t || n, y: '' };
+    return { t: c.t || t || n, y: y || c.y || '' };
   }
   function pad2(n) { n = +n || 0; return (n < 10 ? '0' : '') + n; }
   /* Each one asked for in turn (its link, then the helper), so a season goes in as several downloads, one list.
@@ -2029,17 +2050,9 @@ var Vod = (function () {
     var wait = function () { var m = info.get(k); if (m && m.trailer) return fin(m.trailer); if (m && m.tr) m.tr.then(fin); else fin(''); };
     if (!info.has(k)) loadInfo(it, null).then(wait); else if (info.get(k) === null) setTimeout(function () { wait(); }, 1500); else wait();
   }
-  function watchTrailer(id) {
-    try {
-      var b = new PalmServiceBridge();
-      b.onservicecallback = function (msg) {
-        var r = {}; try { r = JSON.parse(msg); } catch (e) {}
-        if (r.returnValue === false) { Log.warn('vod', 'YouTube did not open: ' + (r.errorText || r.errorCode)); U.toast('The TV\'s YouTube app didn\'t open'); }
-      };
-      b.call('luna://com.webos.applicationManager/launch', JSON.stringify({ id: 'youtube.leanback.v4', params: { contentTarget: 'https://www.youtube.com/tv?v=' + id } }));
-      Log.info('vod', 'Trailer on YouTube: ' + id);
-    } catch (e) { U.toast('The TV\'s YouTube app didn\'t open'); }
-  }
+  // The trailer in the TV's YouTube app, or the one picked in Settings (ytapp.js).
+  function watchTrailer(id) { YtApp.open(id); }
+
 
   // After marking: Continue watching and its count follow (a title marked watched leaves it).
   function homeChanged() { if (homeMode && typeof VodHome !== 'undefined') VodHome.changed(); }
@@ -2432,5 +2445,5 @@ var Vod = (function () {
     if (kind === k && catsVL && data[k]) reshow();
   }
   function recats() { if (!catsVL || !data[kind]) return; var c = catsVL.current(), cl = catList(); catsVL.setItems(cl, Math.max(0, cl.findIndex(function (x) { return c && x.id === c.id; }))); }
-  return { withKind: withKind, catName: catName, arrange: arrange, movieTmdb: movieTmdb, recats: recats, catsFor: catsFor, loadCats: loadCats, setCatHidden: setCatHidden, reloadNow: reloadNow, homeApi: function () { return homeApi; }, keyContext: keyContext, _test: { plOf: plOf, readOn: readOn, readChip: readChip, mayGrow: mayGrow, countText: countText, moreCat: moreCat, seriesArt: seriesArt, seriesRow: seriesRow, detailsOf: detailsOf, bySub: bySub, shortName: shortName, saveBrowse: saveBrowse, saveNow: saveNow, keptBrowse: keptBrowse, loadKept: loadKept, browseCat: browseCat, trimKept: trimKept, catKey: catKey, touch: touch, loadOne: loadOne, newest: newest, addItems: addItems, placeOf: placeOf, catLang: catLang, byLang: byLang, inFolders: inFolders, forFolders: forFolders, nameSays: nameSays, curCat: function () { var c = catsVL && catsVL.current(); return c ? String(c.id) : ''; }, homeApi: function () { return homeApi; }, catList: catList, itemsFor: itemsFor, catName: catName, trailerOf: trailerOf, tag: tag, view: view, done: done, mark: mark, isWatched: isWatched, openAt: openAt, renderItem: renderItem, itemMenu: itemMenu, markShow: markShow, withKind: withKind }, phone: ForPhone, open: open, stopped: stopped, checkpoint: checkpoint, ended: ended, allItems: allItems, openItem: openItem, prepare: prepare, lean: lean, letGo: letGo, findRemote: findRemote, searchKey: searchKey, portalSearch: portalSearch, titleCount: titleCount, countsFor: countsFor, get searchState() { return searchState(); }, offered: offered, reset: function (fresh) { if (fresh) freshAt = Date.now(); else heldBrowse = {}; gen++; data = { movie: null, series: null }; raw = { movie: null, series: null }; sets = { movie: {}, series: {} }; asking = { movie: null, series: null }; info.clear(); episodes = null; series = null; seriesAsk++; spClose(); } };
+  return { withKind: withKind, catName: catName, arrange: arrange, movieTmdb: movieTmdb, recats: recats, catsFor: catsFor, loadCats: loadCats, setCatHidden: setCatHidden, reloadNow: reloadNow, homeApi: function () { return homeApi; }, keyContext: keyContext, _test: { provTitle: provTitle, plOf: plOf, readOn: readOn, readChip: readChip, mayGrow: mayGrow, countText: countText, moreCat: moreCat, seriesArt: seriesArt, seriesRow: seriesRow, detailsOf: detailsOf, bySub: bySub, shortName: shortName, saveBrowse: saveBrowse, saveNow: saveNow, keptBrowse: keptBrowse, loadKept: loadKept, browseCat: browseCat, trimKept: trimKept, catKey: catKey, touch: touch, loadOne: loadOne, newest: newest, addItems: addItems, placeOf: placeOf, catLang: catLang, byLang: byLang, inFolders: inFolders, forFolders: forFolders, nameSays: nameSays, curCat: function () { var c = catsVL && catsVL.current(); return c ? String(c.id) : ''; }, homeApi: function () { return homeApi; }, catList: catList, itemsFor: itemsFor, catName: catName, trailerOf: trailerOf, tag: tag, view: view, done: done, mark: mark, isWatched: isWatched, openAt: openAt, renderItem: renderItem, itemMenu: itemMenu, markShow: markShow, withKind: withKind }, phone: ForPhone, open: open, stopped: stopped, checkpoint: checkpoint, ended: ended, allItems: allItems, openItem: openItem, prepare: prepare, lean: lean, letGo: letGo, findRemote: findRemote, searchKey: searchKey, portalSearch: portalSearch, titleCount: titleCount, countsFor: countsFor, get searchState() { return searchState(); }, offered: offered, reset: function (fresh) { if (fresh) freshAt = Date.now(); else heldBrowse = {}; gen++; data = { movie: null, series: null }; raw = { movie: null, series: null }; sets = { movie: {}, series: {} }; asking = { movie: null, series: null }; info.clear(); episodes = null; series = null; seriesAsk++; spClose(); } };
 })();

@@ -2135,7 +2135,7 @@ var Player = (function () {
           freezes[fk] = []; return reconnect(myToken, 'The picture keeps freezing on this channel, reconnecting');
         }
         Log.warn('player', froze + '; nudging the decoder');
-        st.nudged = 1; video.currentTime = t + 0.1; if (eng) eng.recover(); st.lastMove = now; return;
+        st.nudged = 1; video.currentTime = t + 0.1; if (eng && eng.recover) eng.recover(); st.lastMove = now; return;   // (the DASH engine has no recover: issue #498)
       }
       st.nudged = 0;
       reconnect(myToken, 'Picture froze, reconnecting');
@@ -2305,7 +2305,16 @@ var Player = (function () {
           Log.warn('player', 'Refused file: its picture is ' + size + ', bigger than this TV decodes');
           return giveUp(my);
         }
-        Log.info('player', 'Refused file: ' + cur.fileInfo + '; trying it through the converter');
+        /* H.264 in 10-bit or with more colour detail (High 10, 4:2:2, 4:4:4, mostly anime encodes): TVs decode H.264
+           in 8-bit 4:2:0 only, and the converter copies the picture, so it can't help (issues #502/#503: the TV's player
+           said format error, the converted stream failed the same way). */
+        var deep = vid === 'h264' && (/high 10|4:2:2|4:4:4/i.test(info.vprofile || '') || /p1[0-6]|422|444/.test(info.pix || ''));
+        if (deep) {
+          cur.fileInfo = T('Its picture is H.264 in {x}, which TVs can\'t decode (they play 8-bit H.264 only)', { x: /4:4:4|444/.test((info.vprofile || '') + (info.pix || '')) ? '4:4:4' : /4:2:2|422/.test((info.vprofile || '') + (info.pix || '')) ? '4:2:2' : '10-bit' });
+          Log.warn('player', 'Refused file: H.264 ' + (info.vprofile || '') + ' ' + (info.pix || '') + ', not something a TV decodes');
+          return giveUp(my);
+        }
+        Log.info('player', 'Refused file: ' + cur.fileInfo + (info.vprofile ? ' (' + info.vprofile + (info.pix ? ', ' + info.pix : '') + ')' : '') + '; trying it through the converter');
         var d = Convert.decide(aud, Caps.probe(), { lang: Store.settings.audioLang === 'orig' ? '' : Store.settings.audioLang || '' }), a = d.a != null ? d.a : 0, t = aud[a] || {};
         return Convert.ensureKey().then(function () {
           if (my !== token || !cur) return;
@@ -2313,7 +2322,15 @@ var Player = (function () {
           cur.retries = 0; cur.failed = false; st = null;
           start(my);
         });
-      }).catch(function (e) { if (my !== token || !cur) return; Log.warn('player', 'Could not check the file: ' + (e && e.message || e)); giveUp(my); });
+      }).catch(function (e) {
+        if (my !== token || !cur) return;
+        Log.warn('player', 'Could not check the file: ' + (e && e.message || e));
+        /* The provider's server refused the file itself (ffmpeg's "Server returned 5XX Server Error reply", issue #501):
+           the TV's player had called that a format error, but it's the provider's answer, so the error says so. */
+        var sv = /Server returned (\d{3}|\dXX)\b/.exec(String(e && e.message || e));
+        if (sv) cur.lastHttp = sv[1];
+        giveUp(my);
+      });
     }
   }
 

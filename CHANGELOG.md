@@ -4,11 +4,66 @@
 
 <!-- Start each headline with where it applies: [All], [LG webOS], [Android TV], [Phone app] or [Website].  The release notes group by it. -->
 
-## 0.6.0 (alpha 358, 2026-12-22)
+- **[All] Hiding a group or channel with the content filter no longer hides channels your provider marks adult** when **Hide adult channels** is off.
+- **[LG webOS] Trailers open in Bolli YouTube** (its version 0.1.406 or newer): Automatic tries it after LG's YouTube app, and **Trailers open in** lists it, even when the TV won't say which apps are installed.
+- **[All] Tvheadend servers as playlists**: add one with its address, username and password.  Its channels come with its tags as groups, its logos and its own guide.  **Record** on a Tvheadend channel sets the recording on the server, so the TV can be off, and the server's recordings are in **Recordings** to watch, cancel or delete.  **Record every episode** on a Tvheadend channel becomes the server's own series rule, so new episodes record with TiviBro closed.  **Stream profile** in the playlist's settings can have the server convert channels to H.264, for MPEG-2 channels the TV won't play.
+- **[Android TV] Trailers open in the YouTube app you pick**: **Trailers open in** lists the YouTube apps on the box (Bolli YouTube, SmartTube and others); Automatic uses the box's own choice.
+
+## 0.6.0 (alpha 366, 2026-12-23)
 
 Pre-release: expect rough edges, and keep a backup before installing.
 
-### New in alpha 358
+### New in alpha 366
+
+- **[All] Catch-up without a guide plays 2 hours at a time**, so there are fewer changeovers in the middle of a show.  **Settings > Playback > Catch-up without a guide plays** picks 1, 2 or 3 hours.
+
+### In alpha 365
+
+- **[LG webOS] More of a converted movie read ahead on TVs with little free storage**, so a slow stretch from a far server is ridden out instead of running dry.
+
+- **[All] Movies played through the audio converter no longer drop and reconnect every few minutes**: when TiviBro's player picked up reading again, it could ask for the movie from the start, and the conversion began again at the wrong time.
+
+### In alpha 364
+
+- **[All] A game's channels in Sports no longer include other games of the league**: a bare "NHL Hockey" listing, a pregame show or "No Game Scheduled" isn't offered when the guide names the game or another game of the league starts then.
+
+- **[All] Catch-up works on channels without a guide**: **Catch-up…** lists the days your provider keeps, then the hours, and plays from there.  **OK** on a past time in the guide does the same.
+
+### In alpha 363
+
+- **[All] A movie whose picture is 10-bit H.264 says so** when the TV refuses it, instead of trying the audio converter, which can't help with the picture.
+
+### In alpha 362
+
+- **[Android TV] Plex movies in VP9 or AV1 with Opus sound play as they are** on a box that decodes them, instead of the server converting them (which stuttered on a server far away).
+
+### In alpha 361
+
+- **[LG webOS] Trailers open in YouTube apps installed from the Homebrew Channel**: Trailers open in now lists them (such as Bolli YouTube), and Automatic tries them when LG's YouTube app isn't there.
+- **[All] A movie the provider's server refuses now says so** (error 5XX and the like), instead of saying the TV can't decode it.
+
+### In alpha 360
+
+- **[All] Trailers and details found for provider movie names in fields**: a name like "Undefeatable | 1993 | TR-ENG" is looked up as Undefeatable (1993).
+
+- **[All] Put your playlists in the order you want**: a playlist's page in Settings > Playlists and accounts has **Move up** and **Move down**, on the TV, in the phone app and in the web editor.
+- **[Android TV] A DASH channel that stalls no longer stops with an error** ("eng.recover is not a function").
+
+- **[All] Alpine skiing finds races on channels in hidden groups**: when only channels in groups you keep hidden show a race, the card names them, the race's page lists them to watch, record or set a reminder, and **Show the group** brings the group back into your lists.  Alpine skiing has its own icon too.
+- **[All] Turning on Alpine skiing is quicker on TVs with big guides**: only titles that could be a race are read in full.
+
+- **[All] Watch from the start picks the best copy**: when your provider has the movie more than once (4K, 1080p, 720p), Yellow plays the best one this TV handles, and the channel menu lists each copy.
+- **[LG webOS] Trailers play in your YouTube app**: when LG's YouTube app isn't on the TV, trailers open in another YouTube app you have installed.  Settings > Movies and shows > Trailers open in picks one.
+
+### In alpha 359
+
+- **[All] Alpine skiing World Cup races in Sports**: turn on Alpine skiing with Blue to see the FIS schedule.  Watch, record or set a reminder when your guide has a matching broadcast.
+
+- **[All] My list's count in Movies and Shows matches the titles it shows**: a title the provider no longer lists isn't counted.
+
+- **[All] A channel the provider refuses with error 407 now says the provider isn't sending it**, instead of saying the TV can't decode it.
+
+### In alpha 358
 
 - **[All] Movies and Shows open even when the provider won't send its whole list**: some providers cut the connection while sending every movie at once, though they answer one category at a time.  TiviBro now lists the categories and reads each one when you open it, as some other players do.
 

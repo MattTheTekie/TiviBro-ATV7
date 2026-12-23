@@ -72,6 +72,10 @@ function parseProbe(text) {
       if (s[3] === 'Video' && !out.video && !/attached pic/.test(s[5])) {
         out.video = s[4].toLowerCase();
         var wh = /\b(\d{3,5})x(\d{3,5})\b/.exec(s[5]); if (wh) { out.w = +wh[1]; out.h = +wh[2]; }
+        // "h264 (High 10) (avc1 / 0x31637661), yuv420p10le(tv, progressive)": the profile and pixel format, since
+        // TVs decode H.264 in 8-bit 4:2:0 only (a refused H.264 file, issues #502/#503).
+        var vp = /^\s*\(([^)/]*)\)/.exec(s[5]); if (vp) out.vprofile = vp[1].trim().slice(0, 40);
+        var pf = /, ((?:yuv|yuvj|gbr|nv|p0)[0-9a-z]*)/.exec(s[5]); if (pf) out.pix = pf[1];
       }
       else if (s[3] === 'Audio') {
         var rest = s[5], prof = /^\s*\(([^)]*)\)/.exec(rest);
@@ -341,7 +345,7 @@ function control(req, res, ALLOW, log, port, redact) {
     var t0 = Date.now();
     return probe(input, q.u + '|' + (q.ua || ''), function (e, r, cached) {
       if (e) { log({ lv: 'warn', event: 'convert probe failed', u: redact(q.u), e: e.message }); return send(res, ALLOW, e.message === 'no converter' ? 409 : 502, { error: e.message }); }
-      if (!cached) log({ lv: 'info', event: 'convert probe', u: redact(q.u), ms: Date.now() - t0, video: r.video, audio: r.audio.map(function (x) { return x.codec + ' ' + x.channels + 'ch' + (x.lang ? ' ' + x.lang : ''); }).join(', ') });
+      if (!cached) log({ lv: 'info', event: 'convert probe', u: redact(q.u), ms: Date.now() - t0, video: r.video + (r.vprofile ? ' ' + r.vprofile : '') + (r.pix ? ' ' + r.pix : ''), audio: r.audio.map(function (x) { return x.codec + ' ' + x.channels + 'ch' + (x.lang ? ' ' + x.lang : ''); }).join(', ') });
       send(res, ALLOW, 200, r);
     });
   }
@@ -368,7 +372,11 @@ var SEG = 16 * 1048576, AHEAD = 160 * 1048576, BEHIND = 128 * 1048576, IDLE_MS =
    is that short).  The rate is the probe's, or for a live channel
    measured once ten seconds have been converted (until then the most). */
 var AHEAD_S = 30, BEHIND_S = 20, MIN_AHEAD_S = 10, ROOM_SHARE = 0.25;
-function spoolLimits(rate, freeB) {
+/* mse: a movie for TiviBro's own player (MPEG-TS), which never comes back for bytes it has played (a seek starts a new
+   conversion), so when room is short behind gives way first, down to one piece, and ahead keeps the rest: on a C2 with
+   460 MB free a far Plex server's 18 Mbps 4K movie had 18 s ahead and as much behind, and ran dry on every slow
+   stretch.  LG's own player (MKV) can ask again for bytes it had, so there both shrink alike. */
+function spoolLimits(rate, freeB, mse) {
   var ahead = AHEAD, behind = BEHIND;
   /* Behind keeps at least four pieces (64 MB): LG's player can come back for bytes it already had (after a pause,
      or its own buffer), and a byte gone from the spool answers 416, which the app doesn't recover from in place. */
@@ -376,6 +384,7 @@ function spoolLimits(rate, freeB) {
   var floor = Math.max(2 * SEG, rate > 0 ? rate * MIN_AHEAD_S : 2 * SEG);
   if (freeB > 0) {
     var room = freeB * ROOM_SHARE - 2 * SEG;                // the piece being written and the one being read
+    if (mse && ahead + behind > room) behind = Math.max(SEG, Math.min(behind, room - ahead));
     if (ahead + behind > room) { var k = Math.max(0, room) / (ahead + behind); ahead *= k; behind *= k; }
   }
   // However little room: one piece behind the furthest read, so a second reader just behind it isn't cut off.
@@ -396,9 +405,9 @@ function Session(o) {
   S.key = o.key; S.id = crypto.randomBytes(4).toString('hex'); S.dir = o.dir; S.p = o.p; S.at = Date.now();
   S.written = 0; S.floor = 0; S.done = false; S.failed = ''; S.readers = []; S.waiters = []; S.maxRead = 0; S.idle = null; S.stopped = '';
   S.est = o.est || 0; S.bytes = 0; S.speed = ''; S.dv = !!o.dv; S.file = !!o.file;
-  S.freeB = o.freeB || 0; S.lim = spoolLimits(o.rate || 0, S.freeB);
+  S.freeB = o.freeB || 0; S.mse = !!o.mse && S.file; S.lim = spoolLimits(o.rate || 0, S.freeB, S.mse);
   // The stream's rate became known (a live channel, measured): the limits follow it.
-  S.rate = function (bps) { S.lim = spoolLimits(bps, S.freeB); };
+  S.rate = function (bps) { S.lim = spoolLimits(bps, S.freeB, S.mse); };
   S.seg = function (n) { return path.join(S.dir, 's' + S.id + '-' + n + '.part'); };
   var fd = null, segN = -1, paused = false;
   function open(n) { if (fd !== null) { try { fs.closeSync(fd); } catch (e) {} } segN = n; fd = fs.openSync(S.seg(n), 'w'); }
@@ -478,6 +487,7 @@ function serveFrom(S, req, res, start, log, end) {
        Stopped after one minute, that next request found nothing (416): the player ran dry and started the
        conversion again, about every five minutes of a Plex episode with dialogue boost.  Paused this far ahead, ffmpeg
        costs nothing while it waits. */
+    S.lastRead = Date.now();
     if (!S.readers.length && !S.stopped) S.idle = setTimeout(function () { S.stop('the player went away'); }, S.file ? IDLE_MS * 5 : IDLE_MS);
   }
   res.on('close', done); req.on('close', done); res.on('finish', done);
@@ -531,6 +541,14 @@ function stream(req, res, ALLOW, log, port, redact) {
   /* The start again of a session whose first bytes are gone (a live channel converting for a while, or a movie
      far in): TiviBro restarted after closing and asks for the beginning, which the spool no longer has.  That
      answered 416, and the channel played without its sound converted (issue #198).  A fresh conversion instead. */
+  /* A movie's player that was reading far into the conversion a moment ago asking for byte 0 isn't starting over: it
+     lost its place (mpegts resuming before its range had any bytes, Dec 22).  Starting again would begin at the
+     movie's first time, not where it plays, and it ran dry.  Refused instead, so the player reconnects from where it
+     is.  A player that left long ago, or one at the start, still gets a fresh conversion below. */
+  if (S && dir && S.file && from === 0 && S.maxRead > 64 * 1048576 && (S.readers.length || Date.now() - (S.lastRead || 0) < 30000)) {
+    log({ lv: 'warn', event: 'convert refused', why: 'byte 0 asked mid-movie (the player lost its place)', read_mb: Math.round(S.maxRead / 1048576) });
+    res.writeHead(416, Object.assign({ 'Content-Range': 'bytes */' + S.written }, ALLOW)); return res.end();
+  }
   if (S && dir && from === 0 && S.floor > 0 && req.method !== 'HEAD') {
     log({ lv: 'info', event: 'convert restart', why: 'the start was asked for again', had_mb: Math.round(S.written / 1048576) });
     S.stop('asked for from the start again'); S = null;
@@ -597,7 +615,7 @@ function stream(req, res, ALLOW, log, port, redact) {
     // The room left, as storage.js last measured it (df at most every 10 minutes: no wait for it here).
     var freeB = 0; try { var fm = require('./storage').info().freeMB; if (fm > 0) freeB = fm * 1048576; } catch (e) {}
     me = new Session({ key: key, dir: dir, p: p, est: est, log: log, dv: fmt === 'mkv' && !!(info && info.dv), file: !!(info && info.duration > 0) || q.f === '1',
-      rate: info && info.kbps ? info.kbps * 125 : 0, freeB: freeB });
+      rate: info && info.kbps ? info.kbps * 125 : 0, freeB: freeB, mse: fmt === 'ts' && q.ow === '1' });
     log({ lv: 'info', event: 'convert spool', ahead_mb: Math.round(me.lim.ahead / 1048576), behind_mb: Math.round(me.lim.behind / 1048576), free_mb: Math.round(freeB / 1048576) });
     session = me;
   } else {
@@ -663,7 +681,7 @@ function afterExit(procs, ms, cb) {
 
 function busy() { return current ? { pid: current.p.pid, since: current.at, speed: current.speed, bytes: current.bytes } : null; }
 // Tests: the spool's sizes.
-function _limits(rate, freeB) { return spoolLimits(rate, freeB); }
+function _limits(rate, freeB, mse) { return spoolLimits(rate, freeB, mse); }
 function _sizes(seg, ahead, behind, idle, wait) { SEG = seg; AHEAD = ahead; BEHIND = behind; if (idle) IDLE_MS = idle; if (wait) WAIT_MS = wait; }
 
 module.exports = { firstPts: firstPts, parseProbe: parseProbe, args: args, _cropped: cropped, _needsPts: needsPts, audioArgs: audioArgs, fxChain: fxChain, inputFor: inputFor, isStream: isStream, stream: stream, control: control,

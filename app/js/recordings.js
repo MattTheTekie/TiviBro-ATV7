@@ -93,6 +93,7 @@ var Recordings = (function () {
       em.innerHTML = '';
       var sp = Record.space;
       var box = (typeof Platform !== 'undefined' && !!Platform.box);
+      if (Record.tvh && Record.tvh()) sp = sp || { tvh: true };   // a Tvheadend server records, drive or not
       em.appendChild(U.el('b', '', !loaded ? T('Looking for recordings…') : err ? T('Recordings aren\'t available') : sp ? T('Nothing recorded yet') : box ? T('No storage to record to') : T('Plug in a USB drive to record')));
       em.appendChild(U.el('p', '', err ? err : sp ? T('In the guide, Hold OK on a programme and choose Record.  While watching, the quick menu has Record too.')
         : box ? T('The box has no room to record to.')
@@ -112,6 +113,7 @@ var Recordings = (function () {
     if (!sp && sh) { el.appendChild(U.el('span', 'rc-dname', T('Network share: {x}', { x: sh.name || sh.host || 'WebDAV' }))); return; }
     // An Android box records to its own storage (or a USB drive or SD card it names; record.js drives()).
     var box = typeof Platform !== 'undefined' && !!Platform.box;
+    if (!sp && Record.tvh && Record.tvh()) { el.appendChild(U.el('span', 'rc-dname', T('On the Tvheadend server'))); return; }
     if (!sp) { el.appendChild(U.el('span', 'rc-nodrive', loaded ? (box ? T('No storage to record to') : T('No USB drive')) : '')); return; }
     var gb = function (mb) { return mb >= 1024 ? (mb / 1024).toFixed(1) + ' GB' : Math.max(0, mb) + ' MB'; };
     el.appendChild(U.el('span', 'rc-dname', box ? sp.name || T('The box\'s storage') : T('USB drive')));
@@ -137,7 +139,8 @@ var Recordings = (function () {
   // What recordings and downloads take on the drive, in MB (downloads still coming count what has come).
   function driveParts() {
     var rec = 0, dl = 0;
-    (Record.recs || []).forEach(function (r) { var mb = (r.bytes || 0) / 1048576; if (r.dl) dl += mb; else if (r.status === 'done' || r.status === 'recording') rec += mb; });
+    (Record.recs || []).forEach(function (r) { if (r.where === 'tvh') return;   // on the Tvheadend server, not this drive
+      var mb = (r.bytes || 0) / 1048576; if (r.dl) dl += mb; else if (r.status === 'done' || r.status === 'recording') rec += mb; });
     return { rec: rec, dl: dl };
   }
   function len(s) { if (!s) return ''; var m = Math.round(s / 60); return m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : Math.max(1, m) + ' min'; }
@@ -274,7 +277,8 @@ var Recordings = (function () {
     if (r.conv && r.conv.running) el.appendChild(U.el('div', 'rc-facts', T('Converting to MP4: {n}%', { n: r.conv.pct || 0 })));
     else if (r.conv && r.conv.error) el.appendChild(U.el('div', 'rc-err', T('Couldn\'t convert: {x}', { x: r.conv.error })));
     // Where it is on the drive, for adding it to Plex, Jellyfin or Kodi (a TV and a Movies library).
-    if (r.status === 'done' && r.folder) el.appendChild(U.el('div', 'rc-facts', T('On the drive: {x}', { x: 'TiviBro Recordings/' + r.folder }) + (r.kind === 'mp4' || r.kind === 'mkv' ? '   ·   ' + r.kind.toUpperCase() : '')));
+    if (r.where === 'tvh') el.appendChild(U.el('div', 'rc-facts', T('On the Tvheadend server')));
+    else if (r.status === 'done' && r.folder) el.appendChild(U.el('div', 'rc-facts', T('On the drive: {x}', { x: 'TiviBro Recordings/' + r.folder }) + (r.kind === 'mp4' || r.kind === 'mkv' ? '   ·   ' + r.kind.toUpperCase() : '')));
     var plot = mt && mt.plot || r.desc;
     if (plot) el.appendChild(U.el('p', 'rc-plot', RAW(plot)));
     var credit2 = U.tvdbCredit ? U.tvdbCredit(mt) : null; if (credit2) el.appendChild(credit2);

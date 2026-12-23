@@ -87,6 +87,7 @@ var Store = (function () {
     convNotice: 'session', playNotice: true, watchNotice: true, missedNotice: true, mediaNewNotice: true, mediaMatchNotice: true, serverTips: true, provNotice: true,
     autoSubs: false,            // turn subtitles on when a stream has them
     ffStep: 120,                // seconds for RW / FF while watching catch-up or movies
+    cuBlock: 2,                 // hours of catch-up asked at a time on a channel with no programmes (views.js slotAt, #506)
     showFav: true,              // Favorites group in the lists
     newGroups: 'show',          // show | hide  groups the provider adds later
     allHidden: false,           // All channels includes channels from hidden groups
@@ -399,7 +400,7 @@ var Store = (function () {
     if (!p || p._v === 3) return p;
     if (!p.epgSources) p.epgSources = p.epg ? [{ url: p.epg, offset: 0 }] : [];
     delete p.epg;
-    if (p.providerEpg == null) p.providerEpg = p.type === 'm3u' ? 'xmltv' : 'short';   // short | xmltv | off
+    if (p.providerEpg == null) p.providerEpg = p.type === 'm3u' || p.type === 'tvh' ? 'xmltv' : 'short';   // short | xmltv | off
     if (p.epgOffset == null) p.epgOffset = +settings.epgOffset || 0;                     // provider guide offset, minutes
     if (p.plRefresh == null) p.plRefresh = +settings.cacheHours || 12;                   // hours, 0 = manual, -1 = every start
     if (p.epgRefresh == null) p.epgRefresh = +settings.epgHours || 12;

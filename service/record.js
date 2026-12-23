@@ -411,7 +411,11 @@ function cleanRule(q) {
   var out = { id: /^[a-z0-9]{1,40}$/i.test(String(r.id || '')) ? String(r.id) : 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     kind: kind, title: String(r.title || '').slice(0, 200), key: String(r.key || '').slice(0, 200), channel: String(r.channel || '').slice(0, 200),
     keep: Math.max(0, Math.min(50, +r.keep || 0)), created: +r.created || Date.now() };
-  if (kind === 'series') { out.any = !!r.any; out.newOnly = !!r.newOnly; if (!out.title) return null; }
+  if (kind === 'series') {
+    out.any = !!r.any; out.newOnly = !!r.newOnly; if (!out.title) return null;
+    // Kept by a Tvheadend server as its autorec (app/js/recrules.js): the playlist and the autorec's uuid.
+    if (r.tvh && /^[a-z0-9]{1,40}$/i.test(String(r.tvh.pl || '')) && /^[a-f0-9]{32}$/i.test(String(r.tvh.uuid || ''))) out.tvh = { pl: String(r.tvh.pl), uuid: String(r.tvh.uuid) };
+  }
   else {
     out.start = +r.start || 0; out.dur = Math.max(60000, Math.min(12 * 3600e3, +r.dur || 0));
     out.days = (Array.isArray(r.days) ? r.days : []).map(Number).filter(function (d, i, l) { return d >= 0 && d <= 6 && l.indexOf(d) === i; }).sort();
@@ -1206,7 +1210,7 @@ function serveFile(req, res, ALLOW, r, part) {
 /* ---------- the agent (rooted TVs) ---------- */
 /* Raised whenever record-agent.js or what it runs changes in a way an old agent would miss (2: it keeps the helper up
    for the phone app; 3: recordings filed for media servers, Convert to MP4; 4: recording to a WebDAV share; 5: to a Windows share, and live pause there; 6: subtitle files on a USB drive; 7: a pause's redirected connection closed when it stops; 8: the USB partition to use, POST /record/drive).  The version can't tell: every alpha is 0.6.0 to the helper. */
-var AGENT_REV = 10;   // 9: downloads and formatting; 10: TiviBro's own formatting tools
+var AGENT_REV = 11;   // 9: downloads and formatting; 10: TiviBro's own formatting tools; 11: a series rule kept by a Tvheadend server (rule.tvh)
 function agentUp(cb) {
   var r = http.get({ hostname: '127.0.0.1', port: AGENT_PORT, path: '/record/ping', headers: { 'X-TiviBro-Ctl': agentKey() } }, function (res) {
     var b = ''; res.on('data', function (d) { b += d; });

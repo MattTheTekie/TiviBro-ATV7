@@ -2504,5 +2504,11 @@ I18n.add('hi', {
   "Use a link starting with http:// or https://, or choose a picture.": "http:// या https:// से शुरू होने वाला लिंक दें, या कोई तस्वीर चुनें।",
   "Use the provider's": "प्रोवाइडर वाला इस्तेमाल करें",
   "Use the provider's logo": "प्रोवाइडर का लोगो इस्तेमाल करें",
-  "Your own logo": "आपका अपना लोगो"
+  "Your own logo": "आपका अपना लोगो",
+  "Schedule from FIS": "FIS की समय-सारणी",
+  "The Tvheadend server's address, like 192.168.1.20 (port 9981 is added when you leave it out), and a user it lets stream.  Channels, tags as groups, logos and the guide come from the server.": "Tvheadend सर्वर का पता, जैसे 192.168.1.20 (पोर्ट न लिखें तो 9981 जुड़ जाता है), और ऐसा यूज़र जिसे स्ट्रीम करने की अनुमति हो।  चैनल, ग्रुप के रूप में टैग, लोगो और गाइड सर्वर से आते हैं।",
+  "Tvheadend": "Tvheadend",
+  "Tvheadend server": "Tvheadend सर्वर",
+  "Tvheadend server (address, username, password)": "Tvheadend सर्वर (पता, यूज़रनेम, पासवर्ड)",
+  "Server address": "सर्वर का पता"
 });

@@ -2504,5 +2504,11 @@ I18n.add('nl', {
   "Use a link starting with http:// or https://, or choose a picture.": "Gebruik een link die begint met http:// of https://, of kies een afbeelding.",
   "Use the provider's": "Die van de provider",
   "Use the provider's logo": "Logo van de provider gebruiken",
-  "Your own logo": "Je eigen logo"
+  "Your own logo": "Je eigen logo",
+  "Schedule from FIS": "Kalender van de FIS",
+  "The Tvheadend server's address, like 192.168.1.20 (port 9981 is added when you leave it out), and a user it lets stream.  Channels, tags as groups, logos and the guide come from the server.": "Het adres van de Tvheadend-server, bijvoorbeeld 192.168.1.20 (poort 9981 wordt toegevoegd als je die weglaat), en een gebruiker die mag streamen.  Zenders, tags als groepen, logo's en de gids komen van de server.",
+  "Tvheadend": "Tvheadend",
+  "Tvheadend server": "Tvheadend-server",
+  "Tvheadend server (address, username, password)": "Tvheadend-server (adres, gebruikersnaam, wachtwoord)",
+  "Server address": "Serveradres"
 });

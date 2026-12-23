@@ -292,6 +292,9 @@ var Settings = (function () {
     out.push(head('Catch-up and seeking'));
     out.push(choice('Skip step', 'For Left and Right while watching catch-up or a movie.', [10, 15, 30, 60, 120], ['10 seconds', '15 seconds', '30 seconds', '1 minute', '2 minutes'], function () { return +s.skip; }, function (v) { s.skip = v; save(); }));
     out.push(choice('Rewind / fast forward step', 'For the ◀◀ and ▶▶ buttons while watching catch-up or a movie.', [30, 60, 120, 300, 600], ['30 seconds', '1 minute', '2 minutes', '5 minutes', '10 minutes'], function () { return +s.ffStep || 120; }, function (v) { s.ffStep = v; save(); }));
+    // Catch-up on a channel with no programmes (views.js slotAt, discussion #506): how long each piece asked of the provider runs.
+    out.push(choice('Catch-up without a guide plays', 'On a channel with no programmes in the guide, catch-up is asked of your provider in pieces of this length.  A longer piece means fewer changeovers in the middle of a show, where a few seconds can be lost.',
+      [1, 2, 3], ['1 hour at a time', '2 hours at a time', '3 hours at a time'], function () { return +s.cuBlock || 2; }, function (v) { s.cuBlock = v; save(); }));
     out.push(choice('◀ on a live channel with catch-up', 'Without catch-up, ◀ always goes to the last channel.', ['rewind', 'last'], ['Rewind', 'Last channel'], function () { return s.rewindLeft === false ? 'last' : 'rewind'; }, function (v) { s.rewindLeft = v === 'rewind'; save(); }));
     // An idea from the GUI thread (discussion #36): the memory-safe mode set by hand, not only when TiviBro decides.
     out.push(choice('Memory-safe playback', 'Holds at most about 24 MB of video ahead (the full buffer profile on most channels, less on a heavy 4K one) so TiviBro doesn\'t close on TVs with 1 or 2 GB.  Automatic turns it on for TVs with 1 GB, and for a few days after TiviBro closed while playing.',
@@ -1370,7 +1373,7 @@ var Settings = (function () {
       var p = Store.normalize(raw), active = p.id === s.active, part = !active && L.partOf(p.id);
       var use = active ? (multi && L.main ? 'first, ' + L.main.channels.length + ' channels' : 'in use, ' + L.count() + ' channels') : part ? 'on, ' + part.channels.length + ' channels' : '';
       var down = notResponding(p);
-      out.push(page(I18n.raw(p.name || (p.type === 'xtream' ? p.user : 'M3U')), [p.off ? 'Off' : '', down ? 'Not responding' : '', Store.expiry(p), p.type === 'xtream' ? 'Xtream Codes' : p.type === 'stalker' ? 'Stalker portal' : 'M3U playlist', use].filter(Boolean).join('   '),
+      out.push(page(I18n.raw(p.name || (p.type === 'xtream' ? p.user : 'M3U')), [p.off ? 'Off' : '', down ? 'Not responding' : '', Store.expiry(p), p.type === 'xtream' ? 'Xtream Codes' : p.type === 'stalker' ? 'Stalker portal' : p.type === 'tvh' ? 'Tvheadend server' : 'M3U playlist', use].filter(Boolean).join('   '),
         p.name ? I18n.raw(p.name) : 'Playlist', function () { return playlistPage(p); }));
       // Not responding: marked in red, with its delete right under it (discussion #36).
       if (down) {
@@ -1435,6 +1438,14 @@ var Settings = (function () {
   /* A playlist's on/off switch: on its own page (Playlist on) and, with several playlists, under Playlists and
      accounts > Playlists on or off, so a list can be switched without opening it (discussion #36).  Off keeps its login,
      groups, favorites and names; the one in use being turned off hands over to the next one that is on. */
+  // A playlist one place up (-1) or down (1) in the list, saved at once; the lists follow when you leave (plLater).
+  function movePlaylist(id, d) {
+    var l = S().playlists, i = l.findIndex(function (x) { return x.id === id; }), j = i + d;
+    if (i < 0 || j < 0 || j >= l.length) return;
+    var x = l[i]; l[i] = l[j]; l[j] = x;
+    save(true);
+    plLater();
+  }
   function onSwitch(p, label) {
     return toggle(label, p.off ? 'Off: kept with everything you set, out of the way.  Turn it on to use it again.' : 'Turn it off to keep it, with its login and everything you set, without deleting it.',
       function () { return !p.off; }, function (v) {
@@ -1556,6 +1567,13 @@ var Settings = (function () {
        everything (switching, the menus offering another playlist) until it is turned on again. */
     out.push(onSwitch(p, 'Playlist on'));
     out.push(action('Name', '', function () { UI.prompt('Playlist name', p.name, function (v) { if (v.trim()) { p.name = v.trim(); persist(p); build(); } }); }, function () { return I18n.raw(p.name); }));
+    /* Its place in the list of playlists (rogerinho131, discussions #36 and #500): Settings' list, the phone app and the
+       web editor show them in this order, and the other playlists' groups follow it once you leave this page. */
+    if (s.playlists.length > 1) {
+      var at = s.playlists.findIndex(function (x) { return x.id === p.id; });
+      if (at > 0) out.push(action('Move up', T('Number {x} of {y} in your playlists', { x: at + 1, y: s.playlists.length }), function () { movePlaylist(p.id, -1); }));
+      if (at >= 0 && at < s.playlists.length - 1) out.push(action('Move down', T('Number {x} of {y} in your playlists', { x: at + 1, y: s.playlists.length }), function () { movePlaylist(p.id, 1); }));
+    }
     var stk = p.type === 'stalker';
     // On the phone: its own form (AddPlaylistDialog in edit mode), not the TV's setup screen.
     var file = Store.isFile(p.m3u);
@@ -1563,7 +1581,7 @@ var Settings = (function () {
        web editor (a TV has no files to pick); the phone gets its address (pref) for adding another file. */
     var conn = phoneDoes('edit-playlist', file
       ? action('Playlist file', 'Sent from a phone or computer.  To replace it or add another file to it: the phone app (this page) or the web editor (Playlists > Edit).', function () { U.toast('Replace it or add another file from the phone app or the web editor.'); }, function () { return T('A file on this TV'); })
-      : action('Connection', xc ? 'Server, username and password' : stk ? 'Portal address and MAC address' : 'Playlist address', function () { App.setup(p.id); }, function () { return xc ? p.server : stk ? p.portal : p.m3u; }));
+      : action('Connection', xc || p.type === 'tvh' ? 'Server, username and password' : stk ? 'Portal address and MAC address' : 'Playlist address', function () { App.setup(p.id); }, function () { return xc || p.type === 'tvh' ? p.server : stk ? p.portal : p.m3u; }));
     conn.sid = p.id; conn.ptype = file ? 'file' : p.type; if (file) conn.pref = p.m3u;
     out.push(conn);
     /* A Stalker portal's Box model (discussion #248): the MAG box TiviBro says it is.  Automatic tries the common
@@ -1573,6 +1591,13 @@ var Settings = (function () {
         p.model = v; persist(p); paint();
         if (!p.off) App.refresh(true, active ? undefined : p.id);
       }));
+    /* A Tvheadend server's stream profile (service/tvh.js /tvh/play): pass sends channels as they come; the server's
+       H.264 profile converts them, for channels the TV won't play (MPEG-2 from an antenna or satellite).  The Matroska
+       one: its MPEG-TS twin fails on Tvheadend 4.3 builds with a newer ffmpeg ("mpegts_flags nit", seen on the
+       linuxserver image).  Next channel started uses it. */
+    if (p.type === 'tvh') out.push(choice('Stream profile', T('How the server sends channels.  Converted to H.264 needs a server that can convert, and is for channels the TV won\'t play, like MPEG-2 from an antenna or satellite.'),
+      ['', 'webtv-h264-aac-matroska'], [T('As the server sends it (pass)'), T('Converted to H.264 by the server')],
+      function () { return p.tvhProfile || ''; }, function (v) { if (v) p.tvhProfile = v; else delete p.tvhProfile; persist(p); paint(); }));
     /* What else a box sends besides the MAC (discussion #248): a portal that checks them needs the ones the provider
        gave.  Empty: made from the MAC (service/stalker.js login), as most players do. */
     if (stk) [['sn', T('Serial number')], ['id1', T('Device ID 1')], ['id2', T('Device ID 2')]].forEach(function (f) {
@@ -1644,8 +1669,10 @@ var Settings = (function () {
     var out = [], active = p.id === S().active, xc = p.type === 'xtream';
     var inUse = active || L.otherIds().indexOf(p.id) >= 0, mine = L.dataOf(active ? '' : p.id).channels;
     var stk = p.type === 'stalker';
-    out.push(choice('Provider guide', xc ? 'Per channel is light and loads as you browse.  The full file also enables guide search and manual assignment.' : stk ? 'The portal\'s own guide, per channel as you browse.  Your guide sources and the public guide fill in the rest.' : 'The guide address inside the playlist, if it has one.',
-      xc ? ['short', 'xmltv', 'off'] : stk ? ['short', 'off'] : ['xmltv', 'off'], xc ? ['Per channel', 'Full XMLTV file', 'Off'] : stk ? ['Per channel', 'Off'] : ['From playlist', 'Off'],
+    /* A Tvheadend server's guide is its own XMLTV (tvh.js /tvh/xmltv): From the server, or off. */
+    var tvhP = p.type === 'tvh';
+    out.push(choice('Provider guide', tvhP ? T('The Tvheadend server\'s own guide, the whole of it.') : xc ? 'Per channel is light and loads as you browse.  The full file also enables guide search and manual assignment.' : stk ? 'The portal\'s own guide, per channel as you browse.  Your guide sources and the public guide fill in the rest.' : 'The guide address inside the playlist, if it has one.',
+      xc ? ['short', 'xmltv', 'off'] : stk ? ['short', 'off'] : ['xmltv', 'off'], xc ? ['Per channel', 'Full XMLTV file', 'Off'] : stk ? ['Per channel', 'Off'] : tvhP ? ['From the server', 'Off'] : ['From playlist', 'Off'],
       function () { return p.providerEpg; }, function (v) { p.providerEpg = v; persist(p, true); build(); }));
     var offs = [], offl = [];
     for (var m = -720; m <= 720; m += 30) { offs.push(m); offl.push((m > 0 ? '+' : m < 0 ? '-' : '') + Math.floor(Math.abs(m) / 60) + ':' + U.pad(Math.abs(m) % 60)); }
@@ -2241,7 +2268,7 @@ var Settings = (function () {
     // The sports guides, from Guide > Public guide fill-in: more days of sports networks' and teams' games.
     out = out.concat(also('guide', ['Sports guides']));
     out.push(head('Sports screen'));
-    out.push(toggle('Sports in the menu', 'A screen of today\'s games with their scores and team logos (from ESPN), your teams first, and which of your channels has each one.  Blue on it picks the leagues.',
+    out.push(toggle('Sports in the menu', 'Today\'s sports, with scores from ESPN and the Alpine skiing schedule from FIS.  See which of your channels show them.  Blue picks the leagues.',
       function () { return s.sportsTab !== false; }, function (v) { s.sportsTab = v; Store.saveSettings(); Views.buildTabs(); paint(); }));
     return out;
   }
@@ -2479,11 +2506,20 @@ var Settings = (function () {
       ['auto', 'tvdb', 'tmdb'], ['TMDB, else TheTVDB', 'TheTVDB', 'TMDB only'], function () { return Media.metaPref('movie'); }, srcSet('metaMovies')));
     out.push(choice('Shows: details from', 'Posters, details, episodes, trailers and skip times for shows: in the guide, your provider\'s Shows, My media and Up next.  TMDB needs your token.  TheTVDB needs nothing: it comes through TiviBro\'s own service, and only titles leave the TV.  Metadata provided by TheTVDB (thetvdb.com).',
       ['auto', 'tvdb', 'tmdb'], ['TMDB, else TheTVDB', 'TheTVDB', 'TMDB only'], function () { return Media.metaPref('show'); }, srcSet('metaShows')));
+    // ytapp.js: which app plays a trailer, on an LG TV and on a box whose app can list them (Platform.ytApps).
+    var boxYt = onBox() && typeof Platform !== 'undefined' && !!Platform.ytApps;
+    if ((!onBox() || boxYt) && typeof YtApp !== 'undefined') {
+      if (!YtApp.apps().length) YtApp.look(function (l) { if (l.length) paint(); });
+      var yt = YtApp.apps().filter(function (a) { return a.id !== YtApp.LG; });
+      out.push(choice('Trailers open in', boxYt ? T('The app that plays a trailer from YouTube.  Automatic uses the box\'s own choice for YouTube links.') : 'The app that plays a trailer from YouTube.  Automatic tries LG\'s YouTube app first, then any other YouTube app on the TV.',
+        ['auto'].concat(boxYt ? [] : [YtApp.LG], yt.map(function (a) { return a.id; })), ['Automatic'].concat(boxYt ? [] : [T('LG\'s YouTube app')], yt.map(function (a) { return typeof I18n !== 'undefined' && I18n.raw ? I18n.raw(a.title) : a.title; })),
+        function () { return s.trailerApp || 'auto'; }, function (v) { s.trailerApp = v === 'auto' ? '' : v; save(true); }));
+    }
     out.push(head('Details in the guide'));
     out.push(toggle('Movie details in the guide', 'Finds the movies in your guide: a poster, year, genres and rating in the guide, a Movie tag on them, the Movies on now group and the Movies on now screen.  From TMDB or TheTVDB, as set above.  Only programme titles leave the TV.',
       function () { return s.guideMovies !== false; }, function (v) { s.guideMovies = v; save(true); if (typeof Movies !== 'undefined') Movies.poke(); }));
     // fromstart.js: a movie on now that Plex, Jellyfin or the provider has too, offered from the start.
-    out.push(toggle('Offer movies from the start', 'A movie on a channel that is also in your Plex, Jellyfin or your provider\'s movies: TiviBro offers to watch it from the start there (Yellow), and the channel menu has Watch from the start.',
+    out.push(toggle('Offer movies from the start', 'A movie on a channel that is also in your Plex, Jellyfin or your provider\'s movies: TiviBro offers to watch it from the start there (Yellow), and the channel menu has Watch from the start.  When your provider has it more than once, Yellow plays the best copy and the menu lists each one.',
       function () { return s.fromStart !== false; }, function (v) { s.fromStart = v; save(true); }));
     out.push(toggle('Series details in the guide', 'For the series in your guide and on the Shows screen: a poster, when it started, its network, genres and rating, and each episode\'s own title and summary (in the guide when it gives the season and episode).  On the Shows screen it fills in what your provider\'s details leave out.  From TMDB or TheTVDB, as set above.  Only a show\'s name and episode numbers leave the TV.',
       function () { return s.guideSeries !== false; }, function (v) { s.guideSeries = v; save(true); if (typeof Series !== 'undefined') Series.poke(); }));
@@ -3295,6 +3331,8 @@ var Settings = (function () {
       info('Weather data by Open-Meteo.com (open-meteo.com), under CC BY 4.0.', ''),
       L2('FlixPatrol', 'Top 10s of the streaming services'),
       info('Top 10 data from FlixPatrol (flixpatrol.com), used with their permission.', ''),
+      L2('FIS', 'The Alpine skiing schedule'),
+      info('Alpine skiing World Cup schedule from FIS, the International Ski and Snowboard Federation (fis-ski.com).', ''),
       L2('TheIntroDB', 'Skip times'),
       L2('IntroDB', 'Skip times, ODbL'),
       info('Contains information from IntroDB (introdb.app), made available under the Open Database License (ODbL).', ''),

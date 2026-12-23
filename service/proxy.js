@@ -25,6 +25,7 @@ var Vod = require('./vod');
 var Kv = require('./kv');
 var Live = require('./live');
 var Stalker = require('./stalker');
+var Tvh = require('./tvh');
 var Media = require('./media');
 var Convert = require('./convert');
 var SeekPrev = require('./seekprev');
@@ -113,7 +114,7 @@ function redact(u) {
       .replace(/(?:[A-Za-z0-9._~!*'()+-]|%[0-9A-Fa-f]{2})*%3[Aa]%2[Ff]%2[Ff](?:[A-Za-z0-9._~!*'()+-]|%[0-9A-Fa-f]{2})*/g, function (m) { try { return decodeURIComponent(m); } catch (e) { return m; } })
       .replace(/(\b[a-z][a-z0-9+.-]*:\/\/)([^\/\s"'<>]+)(\/[^\s"'<>]*?[?&](?:mac|play_token)=)/gi, function (m, a, h, b) { return /^(localhost|127\.)/.test(h) ? m : a + '<provider>' + b; })
       .replace(/\b([0-9A-F]{2}[:-]){5}[0-9A-F]{2}\b/gi, function (m) { return m.slice(0, 8) + ':**:**:**'; })     // a box's MAC (Stalker portals)
-      .replace(/\/media-stream\/[a-f0-9]{48}/gi, '/media-stream/***').replace(/([?&](?:sig|signature|token|auth|key|expires|hash|md5|stb|play_token|stream_token|mac|sn|serial|device_id2?)=)[^&\s]*/gi, '$1***')
+      .replace(/\/media-stream\/[a-f0-9]{48}/gi, '/media-stream/***').replace(/([?&](?:sig|signature|token|auth|key|expires|hash|md5|stb|tvh|play_token|stream_token|mac|sn|serial|device_id2?)=)[^&\s]*/gi, '$1***')
       // A login or token as a part of a link's path (/iptv/LFHEHUY57267Z8/204/index.m3u8, issues #169 and #170).
       .replace(/(\b[a-z][a-z0-9+.-]*:\/\/[^\/\s"'<>]+)(\/[^\s"'<>?#]*)/gi, function (m, a, path) { return a + path.replace(/\/(?=[^\/]*[0-9])(?=[^\/]*[A-Za-z])[A-Za-z0-9_-]{10,}(?=\/|$)/g, '/***'); })
       .replace(/((?:password|pass|pwd|api_key|access_token)=)[^&\s]*/gi, '$1***').replace(/(username=)([^&\s]{0,2})[^&\s]*/gi, '$1$2***')
@@ -344,6 +345,8 @@ function create(opts) {
     // Stalker portals (stalker.js): the channel list with the secret like /live/; a channel's link and guide
     // without it, since the TV's player can't send one (they carry the login, and only reach the portal).
     if (req.url.indexOf('/stalker/') === 0 && req.method !== 'POST') return Stalker.handle(req, res, ALLOW, log, ownPort());
+    // Tvheadend (tvh.js): a channel's stream, a recording, a logo and the guide for the TV's player and guide reader, without the secret.
+    if (req.url.indexOf('/tvh/') === 0 && req.method !== 'POST') return Tvh.handle(req, res, ALLOW, log, ownPort());
     // A recording's file, for the TV's player (which can't send the secret); the list and the controls need it.
     if (req.url.indexOf('/record/file/') === 0 || (req.url.indexOf('/record/ts/') === 0 && req.method !== 'POST')) return require('./record').handle(req, res, ALLOW, log);
     // The screensaver's space station footage (saverclips.js), for the TV's player, which can't send the secret.
@@ -353,8 +356,9 @@ function create(opts) {
     /* An update's signature, checked before the app installs it (updatesig.js).  Before the /update/ routes below:
        in alpha 284 they caught it, refused it for lack of the secret, and every update said "no valid signature". */
     if (req.url === '/update/verify' && req.method === 'POST') return require('./updatesig').handle(req, res, ALLOW);
-    var ctlRoute = req.url.indexOf('/stalker/') === 0 ? 'stalker' : req.url.indexOf('/editor/') === 0 ? 'editor' : req.url.indexOf('/companion/') === 0 ? 'companion' : req.url.indexOf('/kv/') === 0 ? 'kv' : req.url.indexOf('/live/') === 0 ? 'live' : req.url.indexOf('/media/') === 0 ? 'media' : req.url.indexOf('/record/') === 0 ? 'record' :
-      req.url.indexOf('/convert/') === 0 ? 'convert' : req.url.indexOf('/ffmpeg/') === 0 ? 'ffmpeg' : req.url.indexOf('/saver/') === 0 ? 'saver' : req.url.indexOf('/net/dns') === 0 ? 'dns' : req.url.indexOf('/storage/') === 0 ? 'storage' : req.url.indexOf('/update/') === 0 ? 'update' : '';
+    var ctlRoute = req.url.indexOf('/stalker/') === 0 ? 'stalker' : req.url.indexOf('/tvh/') === 0 ? 'tvh' : req.url.indexOf('/editor/') === 0 ? 'editor' : req.url.indexOf('/companion/') === 0 ? 'companion' : req.url.indexOf('/kv/') === 0 ? 'kv' : req.url.indexOf('/live/') === 0 ? 'live' : req.url.indexOf('/media/') === 0 ? 'media' : req.url.indexOf('/record/') === 0 ? 'record' :
+      req.url.indexOf('/convert/') === 0 ? 'convert' : req.url.indexOf('/ffmpeg/') === 0 ? 'ffmpeg' : req.url.indexOf('/saver/') === 0 ? 'saver' : req.url.indexOf('/net/dns') === 0 ? 'dns' : req.url.indexOf('/storage/') === 0 ? 'storage' : req.url.indexOf('/update/') === 0 ? 'update' :
+      req.url === '/sports/alpine' && req.method === 'GET' ? 'alpine' : req.url === '/apps/youtube' && req.method === 'GET' ? 'ytapps' : '';
     if (ctlRoute) {
       res.setHeader('Access-Control-Allow-Origin', '*');
       if (opts.ctl && !sameText(req.headers['x-tivibro-ctl'], opts.ctl)) { res.writeHead(403, { 'Content-Type': 'application/json' }); return res.end('{"error":"not allowed","code":"ctl"}'); }
@@ -362,6 +366,7 @@ function create(opts) {
       if (ctlRoute === 'kv') return Kv.handle(req, res, ALLOW, log);
       if (ctlRoute === 'live') return Live.handle(req, res, ALLOW, log, ownPort());
       if (ctlRoute === 'stalker') return Stalker.handle(req, res, ALLOW, log, ownPort());
+      if (ctlRoute === 'tvh') return Tvh.handle(req, res, ALLOW, log, ownPort());
       if (ctlRoute === 'dns') return require('./dns').handle(req, res, ALLOW, log);      // the DNS for providers (dns.js)
       if (ctlRoute === 'media') return Media.handle(req, res, ALLOW, log);
       if (ctlRoute === 'record') return require('./record').handle(req, res, ALLOW, log);
@@ -369,6 +374,8 @@ function create(opts) {
       if (ctlRoute === 'ffmpeg') return Ffmpeg.handle(req, res, ALLOW);
       if (ctlRoute === 'saver') return require('./saverclips').handle(req, res, ALLOW, log);
       if (ctlRoute === 'storage') return require('./usage').handle(req, res, ALLOW, log);      // Settings > System > Storage
+      if (ctlRoute === 'alpine') return require('./alpine').handle(res, ALLOW);
+      if (ctlRoute === 'ytapps') return require('./ytapps').handle(res, ALLOW);      // the YouTube apps on the TV, for trailers
       if (ctlRoute === 'update') return require('./updatefetch').handle(req, res, ALLOW, log);      // updates through the helper
       if (!opts.companion) { res.writeHead(404, { 'Content-Type': 'application/json' }); return res.end('{"error":"no phone app connection in this helper"}'); }
       return opts.companion.control(req, res, req.url.split('?')[0]);
@@ -503,6 +510,10 @@ function create(opts) {
          own watchdog notices a provider that stops sending while it plays. */
       if (req.headers.range && (code === 200 || code === 206)) reading = true;
       rec.s = code; rec.ct = ur.headers['content-type'];
+      /* 407 ("Proxy Authentication Required") from a provider, not a proxy: the TV's browser fails such an answer as a
+         network error ("Failed to fetch"), so the app never saw the code and said the TV couldn't decode the channel
+         (issues #489, #494).  Sent on as 403, the provider refusing it; the helper's log keeps the 407. */
+      if (code === 407) code = 403;
       // Only a stream's manifest (or its redirect) hands out cookies to keep: never a provider's API or a portal.
       if (ur.headers['set-cookie'] && StreamAuth.isManifest(u.pathname, ur.headers['content-type'])) StreamAuth.remember(u.hostname, ur.headers['set-cookie']);
       rec.firstByteMs = Date.now() - t0;

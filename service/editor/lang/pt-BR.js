@@ -2510,5 +2510,11 @@ I18n.add('pt-BR', {
   "Use a link starting with http:// or https://, or choose a picture.": "Use um link que comece com http:// ou https://, ou escolha uma imagem.",
   "Use the provider's": "Usar o do provedor",
   "Use the provider's logo": "Usar o logo do provedor",
-  "Your own logo": "Seu próprio logo"
+  "Your own logo": "Seu próprio logo",
+  "Schedule from FIS": "Calendário da FIS",
+  "The Tvheadend server's address, like 192.168.1.20 (port 9981 is added when you leave it out), and a user it lets stream.  Channels, tags as groups, logos and the guide come from the server.": "O endereço do servidor Tvheadend, por exemplo 192.168.1.20 (a porta 9981 é adicionada se você deixar sem ela), e um usuário que pode assistir.  Canais, tags como grupos, logos e o guia vêm do servidor.",
+  "Tvheadend": "Tvheadend",
+  "Tvheadend server": "Servidor Tvheadend",
+  "Tvheadend server (address, username, password)": "Servidor Tvheadend (endereço, usuário, senha)",
+  "Server address": "Endereço do servidor"
 });
