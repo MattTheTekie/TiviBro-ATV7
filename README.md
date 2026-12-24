@@ -13,7 +13,7 @@
 
 <p align="center">
   Free and open source.  Built to feel like TiviMate, then go further.<br>
-  Bring your own Xtream Codes, M3U or Stalker subscription.  <b>Free DVR and timeshift</b> included.
+  Bring your own Xtream Codes, M3U, Stalker or Tvheadend.  <b>Free DVR and timeshift</b> included.
 </p>
 
 <p align="center">
@@ -55,6 +55,9 @@
 
 > [!NOTE]
 > **Looking for TiviMate on an LG TV?**  TiviMate is Android only, so it can't run on webOS.  TiviBro is the webOS IPTV player built to feel like it: a guide-first layout, catch-up, your own groups and clean channel names, set up from your phone.  **Now on Android TV, Google TV and Fire TV too**, with the same features free and the box's own player for Dolby, DTS and HDR.  **TiviBro does not provide any channels, streams or playlists:** you bring your own legal subscription.
+
+> [!TIP]
+> **📡 New in alpha 367: Tvheadend.**  Add your Tvheadend server as a playlist with its address, username and password: its channels, tags as groups, logos and guide come with it, and **Record** sets the recording on the server, so the TV can be off.  Its recordings show in Recordings next to the TV's own.  [See what's new](#new-lately).
 
 > [!TIP]
 > **🏈 New in alpha 313: see where the ball is during a football game.**  The info panel, the guide, the Sports cards and each game's page draw the field in 3D: the line of scrimmage, the line to gain, which way the offence is going and a football by the team that has it, with the down, distance and last play.  It waits about 75 seconds behind ESPN on the channel you watch, so it never shows a play before your stream does.  Free, from ESPN's live board, for the NFL and college football.  [See it](#new-lately).
@@ -205,7 +208,44 @@ It works the other way round too, and between two boxes or two TVs.
 </table>
 
 <a id="new-lately"></a>
-## New lately: the football field, profiles, Multiview for four and Google Play
+## New lately: Tvheadend, watch from the start and every sport drawn live
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### 📡 Tvheadend servers
+
+Add a Tvheadend server under **Settings > Playlists and accounts** with its address, username and password.  Its channels come with its tags as groups, its logos and its own guide.  **Record** on one of its channels sets the recording on the server (so the TV can be off), a series rule becomes the server's own, and the server's recordings play from Recordings.
+
+</td>
+<td width="50%" valign="top">
+
+### ⏮️ Watch from the start
+
+When a channel shows a movie that's also in your Plex, Jellyfin or your provider's movies, **Yellow** plays it from the beginning, in the best copy this TV handles.  Catch-up works on channels without a guide too: pick a day and a time.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### 🏒 Every sport drawn live
+
+Hockey on a rink, basketball on a court, baseball on a diamond and soccer on a pitch, with each team's shots, makes and runners, beside the football field.  LaLiga, Serie A, Bundesliga, Ligue 1 and Alpine skiing joined Sports, with your language's channels first.
+
+</td>
+<td width="50%" valign="top">
+
+### 🎛️ Smaller things you asked for
+
+Your own logo for any channel, playlists in the order you want, search results as rows of cards, trailers in the YouTube app you pick (Bolli YouTube and SmartTube too), Plex editions and HDR kept when the server converts, and seek previews for Plex and Jellyfin without the server's pictures.
+
+</td>
+</tr>
+</table>
+
+## Earlier: the football field, profiles, Multiview for four and Google Play
 
 <p align="center"><img src="docs/screenshots/tv-football-field.png" width="100%" alt="The info panel during a football game: the down and distance, who has the ball, the last play and the field in 3D"></p>
 
@@ -539,6 +579,39 @@ TiviMate set the bar for IPTV on a TV, and TiviBro follows its layout on purpose
 <table>
 <tr>
 <td width="50%" valign="top">
+<a href="docs/media/themes.mp4"><img src="docs/media/themes.gif" width="100%" alt="The guide in one theme after another"></a>
+<b>44 themes, live.</b>  Tokyo Night, Dracula, Nord, Catppuccin, the light Paper and Daylight, a green-phosphor Terminal and more, or your own mix.  Settings > Appearance opens on them.
+</td>
+<td width="50%" valign="top">
+<a href="docs/media/sports.mp4"><img src="docs/media/sports.gif" width="100%" alt="Sports: live games, a game's page and the field"></a>
+<b>Sports, drawn live.</b>  Every game on now with the channels of yours that show it, a page for each game, and the field (or rink, court, diamond and pitch) while you watch.  Teams here are made up.
+</td>
+</tr>
+<tr>
+<td valign="top">
+<a href="docs/media/welcome.mp4"><img src="docs/media/welcome.gif" width="100%" alt="The set-up tour"></a>
+<b>A tour that tidies up.</b>  On a new playlist: keep the countries you watch, clean the names, pick East or West and your city, sports, logos and the guide, step by step.
+</td>
+<td valign="top">
+<a href="docs/media/movies.mp4"><img src="docs/media/movies.gif" width="100%" alt="The Movies home"></a>
+<b>Movies and shows like a streaming app.</b>  The hero over its backdrop, shelves you arrange, and More for play, My list and watched.
+</td>
+</tr>
+<tr>
+<td valign="top">
+<a href="docs/media/multiview.mp4"><img src="docs/media/multiview.gif" width="100%" alt="Multiview with four channels"></a>
+<b>Multiview.</b>  Up to four channels at once, the sound following the box you're on.
+</td>
+<td valign="top">
+<a href="docs/media/firstrun.mp4"><img src="docs/media/firstrun.gif" width="100%" alt="A brand-new TV's first screen"></a>
+<b>Set up from your phone.</b>  A brand-new TV shows a code: scan it, paste your login there, or restore a backup.
+</td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="50%" valign="top">
 <a href="docs/media/zap.mp4"><img src="docs/media/zap.gif" width="100%" alt="Changing channels and the quick menu"></a>
 <b>Zap like cable TV.</b>  ▲ ▼ or CH +/− to change channel, Yellow for the last one, Green for the guide over the video.  OK opens the quick menu, with the buttons you choose.
 </td>
@@ -564,7 +637,7 @@ TiviMate set the bar for IPTV on a TV, and TiviBro follows its layout on purpose
 </td>
 <td valign="top">
 <a href="docs/media/settings.mp4"><img src="docs/media/settings.gif" width="100%" alt="Settings and appearance"></a>
-<b>Make it yours.</b>  34 themes or your own mix of accents and backgrounds, larger text, a focus outline for across the room, all live.
+<b>Make it yours.</b>  44 themes or your own mix of accents and backgrounds, larger text, a focus outline for across the room, all live.
 </td>
 </tr>
 <tr>
@@ -745,7 +818,7 @@ A backup holds every playlist with its login, your groups, favorites, names, gui
 <summary><b>⚙️ And the rest</b></summary>
 <br>
 
-- **Stalker portals and DASH**, next to Xtream Codes and M3U, including ClearKey and Widevine from `#KODIPROP` lines.  **DNS** in Settings finds a provider the TV's own DNS can't.
+- **Stalker portals, Tvheadend servers and DASH**, next to Xtream Codes and M3U, including ClearKey and Widevine from `#KODIPROP` lines.  **DNS** in Settings finds a provider the TV's own DNS can't.
 - **Sound the TV can't play:** LG TVs from 2020 to 2022 can't play DTS, and none plays Dolby TrueHD.  TiviBro picks another track or converts the sound to Dolby Digital while you watch.
 - **A buffer that learns** each provider: channels start in under a second where streams are steady, with a bigger cushion where they run dry.
 - **Streams that don't quit:** reconnects with backoff, waits out Wi-Fi drops, and resumes movies and catch-up where they dropped.

@@ -4,16 +4,68 @@
 
 <!-- Start each headline with where it applies: [All], [LG webOS], [Android TV], [Phone app] or [Website].  The release notes group by it. -->
 
-- **[All] Hiding a group or channel with the content filter no longer hides channels your provider marks adult** when **Hide adult channels** is off.
-- **[LG webOS] Trailers open in Bolli YouTube** (its version 0.1.406 or newer): Automatic tries it after LG's YouTube app, and **Trailers open in** lists it, even when the TV won't say which apps are installed.
-- **[All] Tvheadend servers as playlists**: add one with its address, username and password.  Its channels come with its tags as groups, its logos and its own guide.  **Record** on a Tvheadend channel sets the recording on the server, so the TV can be off, and the server's recordings are in **Recordings** to watch, cancel or delete.  **Record every episode** on a Tvheadend channel becomes the server's own series rule, so new episodes record with TiviBro closed.  **Stream profile** in the playlist's settings can have the server convert channels to H.264, for MPEG-2 channels the TV won't play.
-- **[Android TV] Trailers open in the YouTube app you pick**: **Trailers open in** lists the YouTube apps on the box (Bolli YouTube, SmartTube and others); Automatic uses the box's own choice.
+- **[Phone app] Search on the home screen**: one box finds channels, what's on now and later, and your provider's movies and shows.  It's also at the top of the TV's screen in the app.
+- **[Phone app] A cleaner look**: every icon in one soft grey, sitting on its button without a coloured square behind it (red stays for Record and live, the accent for what's on).  The home screen has the Remote across the card and two even rows of shortcuts, the eighth **More** when there are others; the Quick Settings tile is ticked in the TV's ⋮ menu; **Home** joins the bar at the bottom.
+- **[Phone app] Nothing cut off on the remote's second page**: Guide, On now and Sports are a list of rows, two lines each, and the quick buttons grow with the text.
+- **[Phone app] The guide tells you more**: the episode's title when known, the age rating, genres and score, how long is left, the next two as small cards, and HD or 4K on the channel.
+- **[All] Settings tiles in one style**: each section's icon beside its name in one soft grey, the focused tile's in the accent, instead of a different colour for each.
 
-## 0.6.0 (alpha 366, 2026-12-23)
+- **[All] On light themes, what's picked shows in the theme's colour**: the focused tile on the Settings home, the section you're in, the focused setting, the chosen option and the guide's channel row were a pale grey that washed out on a bright TV picture.  They now take the theme's accent, a little stronger.
+
+## 0.6.0 (alpha 372, 2026-12-23)
 
 Pre-release: expect rough edges, and keep a backup before installing.
 
-### New in alpha 366
+### New in alpha 372
+
+- **[All] New buttons on title pages**: Plex, Jellyfin and My media pages have one big **Resume** (where you stopped and how long is left, with its progress bar) or **Play**, then round icon buttons with their names under them.  Watched, Watchlist and Favorite light up when on.  **Audio, subs** opens the sound and subtitle tracks side by side.
+- **[All] OK on an episode plays it** on Plex and Jellyfin, as in their own apps: from a show's page, a season's page and Continue watching.  Its own page is under **Hold OK > Episode details**.
+- **[All] A show's page has its seasons as tabs** with that season's episodes under them, starting on the one you're up to.  **A season's page lists its episodes** with their stories; the one you're on opens up in place.
+- **[All] Hold OK on an episode** has **Play from here** (it and the rest of its season), **See all of Season N**, **Go to** the show and **Mark watched up to here**.  **An episode's page** shows the show, season and episode at the top, a **Season** button, and **CH+ CH−** for the next and previous episode.
+- **[Android TV] No white bars at the right and bottom when TiviBro opens**: the box's web view flashed its own scroll bars for a moment while the page was scaled to the screen.
+
+### In alpha 371
+
+- **[All] A finished game's page shows its standings beside the score**: the right-hand panel stood empty (a game that's over has no channels) with the standings below it.
+- **[Website] The tour video and the last Sports pictures made again**: the tour video says 44 themes and Tvheadend, and the Sports pictures (the final score, the score in the corner, the My teams guide) use made-up teams over a demo channel.
+- **[Website] New pictures and clips from the current app**: every screenshot and demo clip in the README, the user guide and on tivibro.app made again, five new clips (themes, Sports, the set-up tour, the Movies home and Multiview) on tivibro.app/videos and in the README, and the theme carousel shows all 44 themes, light ones too.
+- **[All] Back from a movie started with Watch from the start goes to its Plex or Jellyfin page**, as if you had played it from there, instead of the Plex home.
+- **[All] The guide's channel names get more room with numbers off**: the logo and name start at the left of the cell instead of after an empty space, and logos sit at the left of their box, so fewer names are cut short.
+- **[All] Light themes have darker text**: on a bright TV picture the grey second lines, unselected rows and hints of Paper, Daylight, Mint, Sand and Lavender could hardly be read from across the room.  Every grey is now much darker, and the main text near black.
+
+### In alpha 370
+
+- **[All] Light themes read properly on the Movies and Shows homes, My media, Plex and Jellyfin**: these screens sit over a backdrop, and on Paper, Daylight, Mint, Sand or Lavender the titles, plots and posters' names sat on a pale band and could hardly be read.  They now keep dark colours over the picture, as the info bar does, and the clock there stays light.
+- **[All] On a light theme, the programme's kind in the guide (News, Sports, Movie) can be read**: the words take the text colour, with the kind's colour as a bar at the edge.
+- **[All] Settings > Appearance opens on Colours**, with the theme first, rather than on Burn-in protection.
+- **[All] Every tile on the Settings home says something**: Playlists and accounts names your playlist (or how many), and Channels and groups how many channels there are.
+- **[All] Smaller tidy-ups**: the guide's preview no longer repeats what OK does (the line above the grid says it, and it was wrong on the groups and with OK set to fullscreen); the groups' hint bar no longer lists the side menu twice; Recordings' USB drive bar no longer runs under the clock when nothing is recorded; Sports names FIS only when Alpine skiing is on; the channel cards while zapping are a little more solid over bright pictures; ratings under posters are a little brighter; and on a light theme the small loading cards in the corner can be read.
+
+- **[All] Watch from the start tells your provider's copies apart** (discussion #36): each row says its quality when known and the category it's in, and the provider's own name for it when two copies would still look the same.
+
+### In alpha 369
+
+- **[Android TV] No "TiviBro hit an error" report when a protected DASH channel's key closes late** (issue #515): the box had already let go of it; nothing stopped.
+- **[All] Problem reports mask a CDN session token with an @ in a link's path** (issue #515), as they do other tokens.
+
+### In alpha 368
+
+- **[Website] tivibro.app, the README and the Homebrew Channel's page list Tvheadend** next to Xtream Codes, M3U and Stalker, with the newest features.
+- **[All] Catch-up is easier to move around in**: while it plays, **CH+ CH−** change channel and **Red** has **Catch-up…** for another time, without going back to live first.  In the guide, a past time on a channel without programmes shows where **OK** starts playing.  A guide with only today's programmes ends the Catch-up list with **Pick a day and time** for the days before.
+
+### In alpha 367
+
+- **[All] Tvheadend servers as playlists**: add one with its address, username and password.  Its channels come with its tags as groups, its logos and its own guide.  **Record** on a Tvheadend channel sets the recording on the server, so the TV can be off, and the server's recordings are in **Recordings** to watch, cancel or delete.  **Record every episode** on a Tvheadend channel becomes the server's own series rule, so new episodes record with TiviBro closed.  **Stream profile** in the playlist's settings can have the server convert channels to H.264, for MPEG-2 channels the TV won't play.
+
+- **[All] Plex and Jellyfin: seek previews and chapter pictures work without the server's preview pictures**: TiviBro makes them from the movie as it plays, as for your own movies.  A title the server converts shows its chapters without broken pictures.
+
+- **[All] Hiding a group or channel with the content filter no longer hides channels your provider marks adult** when **Hide adult channels** is off.
+
+- **[LG webOS] Trailers open in Bolli YouTube** (its version 0.1.406 or newer): Automatic tries it after LG's YouTube app, and **Trailers open in** lists it, even when the TV won't say which apps are installed.
+
+- **[Android TV] Trailers open in the YouTube app you pick**: **Trailers open in** lists the YouTube apps on the box (Bolli YouTube, SmartTube and others); Automatic uses the box's own choice.
+
+### In alpha 366
 
 - **[All] Catch-up without a guide plays 2 hours at a time**, so there are fewer changeovers in the middle of a show.  **Settings > Playback > Catch-up without a guide plays** picks 1, 2 or 3 hours.
 

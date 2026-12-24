@@ -165,7 +165,9 @@ var SportsHub = (function () {
     if (empty) {
       $('spEmpty').innerHTML = '';
       $('spEmpty').appendChild(U.el('b', '', firstLoad ? T('Getting today\'s games…') : failed ? (failed.id === 'alpine' ? T(failed.name) : T('Scores couldn\'t be loaded')) : T('No games today in your leagues')));
-      $('spEmpty').appendChild(U.el('p', '', err ? T(err) : T('Blue picks the leagues.  Scores come from ESPN.  The Alpine skiing schedule comes from FIS.')));
+      // FIS is named only when Alpine skiing is one of the leagues shown (it's off until turned on with Blue).
+      var ski = leagues.some(function (l) { return l.id === 'alpine'; });
+      $('spEmpty').appendChild(U.el('p', '', err ? T(err) : ski ? T('Blue picks the leagues.  Scores come from ESPN.  The Alpine skiing schedule comes from FIS.') : T('Blue picks the leagues.  Scores come from ESPN.')));
       // While the first scores load: a row of empty cards where the games will be, so the screen reads as loading.
       if (firstLoad) { var sk = U.el('div', 'sp-skel'); for (var k = 0; k < 3; k++) sk.appendChild(U.el('div', 'sp-card sp-ghost')); $('spEmpty').appendChild(sk); }
       hints(); return;
@@ -609,8 +611,10 @@ var SportsHub = (function () {
         cols.appendChild(st);
       });
       blk.appendChild(cols);
-      (chart ? cblk : el).appendChild(blk);
-      gp.hasStand = true;
+      /* A game that's over has no channels, so its right-hand panel stood empty with the standings under it: they go
+         in that panel instead (no ▼ needed).  A game still to come or on keeps them below. */
+      if (!chart && g.state === 'post' && !right.childNodes.length) { while (blk.firstChild) right.appendChild(blk.firstChild); }
+      else { (chart ? cblk : el).appendChild(blk); gp.hasStand = true; }
     }
     if (gp.zone === 'stand' && !gp.hasStand) gp.zone = 'btns';
     var sb = el.querySelector('.sp-standblk');

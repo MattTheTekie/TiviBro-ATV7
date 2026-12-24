@@ -576,13 +576,16 @@ var Views = (function () {
     return c;
   }
   /* Every theme's text kept readable: the main text at 7:1 on its cards, secondary text at 4.5:1, the faintest
-     (times, counts) at 3.2:1, and the accent as text at 4.5:1 on the ground and the cards. */
+     (times, counts) at 3.2:1, and the accent as text at 4.5:1 on the ground and the cards.  Light themes: 14, 9, 7
+     and 6. */
   function legiblePal(p) {
     var light = U.luminance(p.ink) > 0.5, to = light ? '#000000' : '#ffffff', grounds = [p.ink, p.panel];
-    p.text = legible(p.text, [p.panel, p.raised], 7, to);
-    p.muted = legible(p.muted, [p.panel, p.raised], 4.5, to);
-    p.dim = legible(p.dim, grounds, 3.2, to);
-    p.accentText = legible(light ? (U.luminance(p.accent) > 0.3 ? U.mix(p.accent, '#000000', 0.35) : p.accent) : p.accent, grounds, 4.5, to);
+    /* A light theme asks for more: a bright TV picture washes pale greys out from the sofa (seen on the C2 with
+       Paper, where the second lines and the unselected rows nearly vanished), so its greys are made darker. */
+    p.text = legible(p.text, [p.panel, p.raised], light ? 14 : 7, to);
+    p.muted = legible(p.muted, [p.panel, p.raised], light ? 9 : 4.5, to);
+    p.dim = legible(p.dim, grounds, light ? 7 : 3.2, to);
+    p.accentText = legible(light ? (U.luminance(p.accent) > 0.3 ? U.mix(p.accent, '#000000', 0.35) : p.accent) : p.accent, grounds, light ? 6 : 4.5, to);
     return p;
   }
   // Text size as a scale (app.css --tz): Large and Extra large make every list and the info bar bigger by this much.
@@ -616,7 +619,8 @@ var Views = (function () {
     root.setProperty('--accent-text', pal ? pal.accentText : U.luminance(acc) < 0.12 ? U.mix(acc, '#ffffff', 0.45) : acc);
     // The accent, see-through, behind an icon or a chosen row (older TVs' browsers know no colour-mix()).
     var am = /^#?([0-9a-f]{6})$/i.exec(acc), an = am ? parseInt(am[1], 16) : 0x5b8cff;
-    root.setProperty('--accent-tint', 'rgba(' + (an >> 16 & 255) + ',' + (an >> 8 & 255) + ',' + (an & 255) + ',.16)');
+    // Stronger on a light theme: there it marks what's picked (app.css body.pal-light), and a faint tint washes out on a bright picture.
+    root.setProperty('--accent-tint', 'rgba(' + (an >> 16 & 255) + ',' + (an >> 8 & 255) + ',' + (an & 255) + ',' + (light ? '.24' : '.16') + ')');
     // The guide's category colours (movies, sports, news, kids, documentaries) from the theme, apart from its accent.
     kindColours(pal, acc).forEach(function (c, i) {
       root.setProperty('--k-' + 'msncd'.charAt(i), c);
@@ -2060,7 +2064,7 @@ var Views = (function () {
   function zap(d) {
     var now = Date.now(), burst = now - zapAt < 1500;
     zapAt = now;
-    if (!burst && playing && mode === 'live') {
+    if (!burst && playing && (mode === 'live' || mode === 'catchup')) {
       followPlaying();
       var at = L.channels(curGroup).findIndex(function (c) { return c.k === playing.k; });
       if (at >= 0) zapIdx = at;
@@ -2234,14 +2238,18 @@ var Views = (function () {
       // OK does what it's set to (Remote and buttons > In the player; the quick menu at first), not always Pause.
       if (step) { lwSeek(step); return true; }
     }
+    /* Catch-up: ◀ ▶ and ▲ ▼ move in it; CH+ CH−, the number keys and the player's other buttons (the guide,
+       Settings) do what they do live, so a channel change or another screen doesn't need Back to live first (D506). */
     if (mode === 'catchup') {
+      var cuDone = true;
       if (a === 'back') { if (!hidden) { $('osd').classList.add('hidden'); return true; } backToLive(); }
       else if (a === 'left') cuSeek(-Store.settings.skip * seekAccel(-1));
       else if (a === 'right') cuSeek(+Store.settings.skip * seekAccel(1));
-      else if (a === 'down' || a === 'chdown') cuSeek(-300);
+      else if (a === 'down') cuSeek(-300);
       else if (a === 'rew') cuSeek(-(+Store.settings.ffStep || 120) * seekAccel(-1));
       else if (a === 'ff') cuSeek((+Store.settings.ffStep || 120) * seekAccel(1));
-      else if (a === 'up' || a === 'chup') cuSeek(300);
+      else if (a === 'up') cuSeek(300);
+      else if (a === 'chup' || a === 'chdown') zap(a === 'chup' ? 1 : -1);
       // The Skip intro button faded (skipper.js): OK brings the controls and it back (a second OK skips), not a pause.
       else if (a === 'ok' && hidden && typeof Skipper !== 'undefined' && Skipper.waiting) osd(true);
       else if (a === 'ok') { Player.togglePause(); osd(true); }
@@ -2251,7 +2259,8 @@ var Views = (function () {
       else if (a === 'info') osd(true);
       else if (Keymap.get('player', a) === 'buffer') peekMeter();
       else if (Keymap.get('player', a) === 'streaminfo') streamInfo();
-      return true;
+      else cuDone = false;
+      if (cuDone) return true;
     }
     if (a === 'back') { if (!hidden) { $('osd').classList.add('hidden'); return true; } exitFull(); return true; }
     if (a.indexOf('num') === 0) { zapDigit(a.slice(3)); return true; }
@@ -2680,10 +2689,10 @@ var Views = (function () {
      the current time, issue #260), asked of the provider (Epg.pastOf) before saying there are none. */
   function catchupList(c) {
     var list = (Epg.request(c) || []).filter(function (p) { return p.e < Date.now() && p.s > Date.now() - c.arch * 86400e3; }).reverse();
-    if (list.length) return catchupMenu(c, list);
+    if (list.length) return catchupMenu(c, list, true);
     U.toast('Looking for past programmes…', 4000);
     Epg.pastOf(c).then(function (past) {
-      if (past.length) return catchupMenu(c, past);
+      if (past.length) return catchupMenu(c, past, true);
       catchupDays(c);
     });
   }
@@ -2712,10 +2721,15 @@ var Views = (function () {
   // An hour or more of catch-up from t (Settings > Playback: Catch-up without a guide plays, 2 hours unless set), never past now.
   function slotAt(t) { var h = +(Store.settings.cuBlock) || 2; return { s: t, e: Math.min(t + h * 3600e3, Date.now() - 60e3), t: T('Catch-up from {x}', { x: U.hhmm(t) }), slot: true }; }
   // The past programmes as a menu, newest first (40 at most); OK plays one from its start.
-  function catchupMenu(c, list) {
-    UI.menu('Catch-up: ' + L.name(c), list.slice(0, 40).map(function (p) {
+  /* A guide that starts after the archive does (today's programmes only, while the provider keeps 3 days: D506):
+     Pick a day and time at the end reaches the rest, as on a channel with no guide.  gaps: offer it when it applies. */
+  function catchupMenu(c, list, gaps) {
+    var rows = list.slice(0, 40).map(function (p) {
       return { label: p.t ? RAW(p.t) : 'Programme', sub: new Date(p.s).toLocaleDateString(U.loc ? U.loc() : undefined, { weekday: 'short' }) + ' ' + U.hhmm(p.s), action: function () { playCatchup(c, p, 0); } };
-    }));
+    });
+    var first = list.length ? list[list.length - 1].s : Date.now();
+    if (gaps && c.arch && first > Date.now() - c.arch * 86400e3 + 3600e3) rows.push({ label: 'Pick a day and time', icon: 'history', sub: T('the guide has nothing before {x}', { x: new Date(first).toLocaleDateString(U.loc ? U.loc() : undefined, { weekday: 'short' }) + ' ' + U.hhmm(first) }), action: function () { catchupDays(c); } });
+    UI.menu('Catch-up: ' + L.name(c), rows);
   }
 
   /* ---------- VOD playback (called by Vod) ---------- */
@@ -3894,7 +3908,7 @@ var Views = (function () {
     if (mode === 'vod' && vod && Subs.remember) Subs.remember(vod.meta, t);
     else if (mode === 'live' && playing && Subs.remember) Subs.remember(chanMemo(playing), t);
   }
-  /* The phone app's subtitle button (Bob, Dec 1: it only sent a file, when most people want the subtitles the video
+  /* The phone app's subtitle button (Dec 1: it only sent a file, when most people want the subtitles the video
      already has, or captions on live TV).  With no args: what plays now, its tracks (i, label, on), whether captions
      apply (live) and are on, and whether Find subtitles can be offered (a movie or episode).  With args: pick a track
      (i, or -1 for off), switch captions (cc true or false), or open Find subtitles on the TV (find). */
@@ -4182,7 +4196,7 @@ var Views = (function () {
     };
     var lvl = Dialog.level(), night = Store.settings.nightMode === true;
     UI.menu('Dialogue boost', [
-      // Off is everything off: night mode and even volume too (Bob: after night mode, Off left it on).
+      // Off is everything off: night mode and even volume too (after night mode, Off left it on).
       { label: 'Off', sub: 'night mode and even volume too', current: lvl === 'off' && !night && !Dialog.even(), action: function () { pick('off', false, false); } },
       { label: 'Low', sub: 'a little clearer', current: lvl === 'low', action: function () { pick('low', null); } },
       { label: 'High', sub: 'voices well forward', current: lvl === 'high', action: function () { pick('high', null); } },
@@ -4208,6 +4222,8 @@ var Views = (function () {
     /* As tabs (UI.menu): Sound and picture first, what you reach for while watching, with Dialogue boost on top;
        then the channel's own rows (chanItems: Channel, Organize, Guide). */
     if (mode === 'catchup') items.push({ label: 'Back to live', action: backToLive });
+    // Another time on the same channel, without going back to live first (D506).
+    if (mode === 'catchup' && cu && cu.c && cu.c.arch) items.push({ label: 'Catch-up…', sub: T('another time on this channel'), action: function () { catchupList(cu.c); } });
     if (mode === 'vod' && vod) items.push({ label: 'Restart from beginning', action: function () { if (vod.meta.local && Media.seeking) Media.seeking(0); Player.seek(-1e7); } });
     if (typeof Dialog !== 'undefined' && Dialog.available && (playing || vod)) items.push({ label: 'Dialogue boost', sub: Dialog.label() + '  ·  ' + T('voices clearer, night mode'), action: dialogMenu });
     var tracks = Player.audioTracks();
@@ -4888,8 +4904,12 @@ var Guide = (function () {
       cell(r, n++, 'gp' + (now ? ' now' : past ? ' past' : '') + (focus && p.s <= focusT && p.e > focusT ? ' focus' : '') + (mv ? ' mv' : '') + (kind ? ' k-' + kind : '') + edge + (w < 240 && p.t.length * 12 > w - 40 ? ' nar' : '') + recCls(c, p), a, w,
         (hasReminder(c, p) ? '◷ ' : '') + gameTitle(c, p), past && cuMark, p.up ? T('until {x}', { x: Events.when(p.e) }) : p.ended ? T('from {x}', { x: Events.when(p.s) }) : timeFor(U.hhmm(p.s) + ' – ' + U.hhmm(p.e), U.hhmm(p.s), w), now ? U.clamp(Math.round(w * (nowT - from) / Math.max(1, Math.min(p.e, t1) - from)), 0, w) : -1, p.s);
     });
+    /* The focus on a past time with no programme, on a channel with catch-up: a cell for that half hour saying where
+       OK starts playing (activate: catchupAt), so moving back on an empty row shows where you are (D506). */
+    var slotT = focus && !locked && c.arch && focusT < nowT - 5 * 60e3 && focusT > nowT - c.arch * 86400e3 && !(l || []).some(function (p) { return p.s <= focusT && p.e > focusT; }) ? focusT - focusT % (30 * 60e3) : 0;
     // Nothing to show: still loading (a soft shimmer), or no information (quiet, as TiviMate has it).
-    if (!n) cell(r, n++, 'gp none' + (!locked && !Library.noGuide(c) ? (l ? ' nodata' : ' loading') : '') + (focus ? ' focus' : ''), 0, PXW, locked ? T('Locked') : Library.noGuide(c) ? Library.name(c) : l ? T('No information') : T('Loading…'), false, null, -1, '');
+    if (!n) cell(r, n++, 'gp none' + (!locked && !Library.noGuide(c) ? (l ? ' nodata' : ' loading') : '') + (focus && !slotT ? ' focus' : ''), 0, PXW, locked ? T('Locked') : Library.noGuide(c) ? Library.name(c) : l ? T('No information') : T('Loading…'), false, null, -1, '');
+    if (slotT) { var sa = Math.max(xa, x(slotT)); cell(r, n++, 'gp past focus cuslot', sa, Math.max(MINCELL, Math.min(xb, x(Math.min(slotT + 30 * 60e3, nowT))) - sa), RAW(U.hhmm(focusT - focusT % 60000)), true, T('OK plays from here'), -1, slotT); }
     for (var j = n; j < r.cells.length; j++) if (!r.cells[j].off) { r.cells[j].d.style.display = 'none'; r.cells[j].off = true; }
   }
   // Programme cells are kept per row and reused, so scrolling the guide creates no new elements.
@@ -4960,7 +4980,7 @@ var Guide = (function () {
     var nl = $('gnow'), nx = x(Date.now());
     if (nl) { nl.style.transition = px ? 'transform .18s ease-out' : 'none'; nl.style.display = nx >= 0 && nx <= PXW ? '' : 'none'; nl.style.transform = 'translateX(' + (CHW + nx) + 'px)'; }
     /* The NOW pill sits centred on the now line, but never past the grid's left edge: just after the hour or half
-       hour the line is near the start, and half the pill was cut off there (Bob's C2).  Its width is read once. */
+       hour the line is near the start, and half the pill was cut off there (an LG C2).  Its width is read once. */
     var nh = $('gnowh'), hx = nx;
     if (nh) {
       nh.style.transition = px ? 'left .18s ease-out' : 'none'; nh.style.display = nx >= 0 && nx <= PXW ? '' : 'none';
@@ -4982,6 +5002,8 @@ var Guide = (function () {
   function okMeaning(c, h) {
     var now = Date.now();
     if (!c) return '';
+    // A past time with no programme on a catch-up channel: OK plays from it (activate).
+    if (!h.p && c.arch && focusT < now - 5 * 60e3 && focusT > now - c.arch * 86400e3) return T('OK  catch-up from {x}', { x: U.hhmm(focusT - focusT % 60000) });
     if (!h.p || (h.p.s <= now && h.p.e > now)) {
       if (isPlaying(c)) return T('OK  watch fullscreen');
       return T(Store.settings.guideOk === 'full' ? 'OK  watch fullscreen' : 'OK  play in the window, OK again for fullscreen');
@@ -4997,11 +5019,13 @@ var Guide = (function () {
     var box = $('guidePreview'); if (!box) return;
     if (!pvIdle) { box.innerHTML = ''; pvIdle = { el: U.el('div', 'gpv-idle'), img: U.el('img'), n: U.el('b'), h: U.el('small', '', T('OK plays it here, OK again for fullscreen')) }; pvIdle.img.alt = ''; pvIdle.img.onerror = function () { this.style.display = 'none'; }; pvIdle.el.appendChild(pvIdle.img); pvIdle.el.appendChild(pvIdle.n); pvIdle.el.appendChild(pvIdle.h); box.appendChild(pvIdle.el); }
     var lg = c ? Views.logoOf(c) : '', name = c ? L.name(c) : '';
-    pvIdle.h.textContent = T('OK plays it here, OK again for fullscreen');
     if (pvIdle.src !== lg) { pvIdle.src = lg; pvIdle.img.style.display = lg ? '' : 'none'; if (lg) pvIdle.img.src = lg; }
     if (pvIdle.n.textContent !== name) pvIdle.n.textContent = name;
     pvIdle.el.classList.toggle('nologo', !lg);
-    pvIdle.h.style.display = c ? '' : 'none';
+    /* No "OK plays it here" under the name: the details above the grid already say what OK does (okMeaning, worded
+       for the setting, catch-up and reminders), and on the groups OK opens a group, so the window's line was a
+       second, sometimes wrong, version of it. */
+    pvIdle.h.style.display = 'none';
   }
   /* The ESPN game a listing is: a My teams game (Teams.espnOf), else any game the listing can be told to be
      ("NFL Football" on a local station, Sports.listingGame). */
@@ -5184,12 +5208,13 @@ var Guide = (function () {
     detail.appendChild(d);
   }
 
+  // The guide's hint bar.  On the groups, ◀ and Back both open the side menu: only Back is named, so the bar has room.
   function hints() {
     if (Views.tab !== 'guide' || Views.full) return;
     if (vis && zone === 'grid') { UI.hints([['', 'OK  tick or untick', 'ok'], ['', 'CH +/−  a page', 'chup'], ['', 'Back  save and finish', 'back'], ['red', 'All, none, no guide']]); return; }
     var pv = previewing();
     if (zone === 'groups') {
-      UI.hints([['', '▲ ▼  choose a group'], ['', 'OK or ▶  its channels', 'ok'], ['', '◀  menu', 'left'], typeof Profiles !== 'undefined' && Profiles.kids() ? null : ['', 'Hold OK  group options', 'hold'],
+      UI.hints([['', '▲ ▼  choose a group'], ['', 'OK or ▶  its channels', 'ok'], typeof Profiles !== 'undefined' && Profiles.kids() ? null : ['', 'Hold OK  group options', 'hold'],
         pv ? ['', I18n.t('Play ▶  watch {x}', { x: L.name(pv) }), 'playpause'] : null, ['', 'Back  menu', 'back']].filter(Boolean));
       return;
     }
