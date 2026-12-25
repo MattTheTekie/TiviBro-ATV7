@@ -26,6 +26,28 @@ class I18nTest {
         assertEquals("en", I18n.codeFor(Locale("ko", "KR")))
     }
 
+    // The tabs' ids are English in every language: a translated one opened the Remote.
+    @Test fun shortcutsOpenTheirTabsInEveryLanguage() {
+        I18n.use("en", read)
+        assertEquals("Guide", app.tivibro.phone.ui.Shortcut.GUIDE.label)
+        val en = app.tivibro.phone.ui.Shortcut.entries.map { app.tivibro.phone.ui.Shortcut.tab(it, null) }
+        I18n.use("fi", read)
+        assertEquals(en, app.tivibro.phone.ui.Shortcut.entries.map { app.tivibro.phone.ui.Shortcut.tab(it, null) })
+        assertEquals("Ohjelmaopas", app.tivibro.phone.ui.Shortcut.GUIDE.label)   // the name follows the language
+    }
+
+    @Test fun helperAnswersAreTranslated() {
+        I18n.use("fi", read)
+        assertEquals("Tätä televisiota ei voi sammuttaa täältä.", app.tivibro.phone.proto.helperSays("This TV can't be turned off from here."))
+        assertEquals("Televisio kieltäytyi: x", app.tivibro.phone.proto.helperSays("The TV refused: x"))
+        assertEquals("not found", app.tivibro.phone.proto.helperSays("not found"))   // AppModel compares this one
+        // Every sentence the helper says is known here: a new one in service/companion.js needs its line in helperSays().
+        val js = File(dir, "../../companion.js").readText()
+        val left = Regex("(?:reply|send)\\((?:res, )?\\d+, \\{ error: '((?:[^'\\\\]|\\\\.)*)'").findAll(js).map { it.groupValues[1].replace("\\'", "'") }
+            .filter { it.first().isUpperCase() && !it.contains("sealed request") && it != "Turn on the phone app connection first." && !it.endsWith(" ") }.filter { app.tivibro.phone.proto.helperSays(it) == it }.toList()
+        assertEquals(emptyList<String>(), left)
+    }
+
     @Test fun englishFillsPlaceholders() {
         I18n.use("en", read)
         assertEquals("Settings", tr("Settings"))

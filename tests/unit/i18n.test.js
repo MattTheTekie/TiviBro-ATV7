@@ -80,10 +80,23 @@ Object.keys(dicts).forEach((code) => {
   ok(code + ': every translation keeps its {n} and {x}', !bad.length, bad.slice(0, 5));
 });
 
+// The player's notice cuts what's done about it off its reason, after the last comma (problemText in player.js).
+Object.keys(dicts).forEach((code) => {
+  const bad = Object.keys(dicts[code]).filter((k) => /, (retrying|reconnecting|trying again)$/.test(k) && ![].concat(dicts[code][k]).every((v) => /[^,،]+[,،] [^,،]+$/.test(v)));
+  ok(code + ': the player\'s reasons end with a comma and what it does about it', !bad.length && Object.keys(dicts[code]).some((k) => /, reconnecting$/.test(k)), bad);
+});
+
 // A language for one asker (the web editor or the phone app): within() and the messages that go out later.
 I = load({ language: 'en-US' });
 ok('within: the asker\'s language, then the TV\'s again', I.within('es', () => I.t('Settings')) === 'Configuración' && I.t('Settings') === 'Settings');
 ok('within a language TiviBro doesn\'t have: the TV\'s', I.within('ko', () => I.t('Settings')) === 'Settings');
+// Settings > Language from a phone: the TV's language is changed inside within(), and must not be put back by it.
+[['es', 'es', 'en'], ['es', 'en', 'es'], ['en', 'de', 'en'], ['fr', 'de', 'en'], ['de', 'es', 'fr']].forEach(([phone, was, pick]) => {
+  const J = load({ language: 'en-US' }, { lang: was }), told = [];
+  J.lang(); J.onChange((l) => told.push(l + ':' + J.lang()));
+  J.within(phone, () => J.within(phone, () => J.set(pick)));
+  ok('a phone in ' + phone + ' takes the TV from ' + was + ' to ' + pick + ', and its screens are told once', J.lang() === pick && told.join() === pick + ':' + pick, J.lang() + ' ' + told);
+});
 const m = I.msg('Restore point "{x}" saved on the TV', { x: 'Mine' });
 ok('msg: the English, filled', String(m) === 'Restore point "Mine" saved on the TV' && JSON.stringify({ m }) === '{"m":"Restore point \\"Mine\\" saved on the TV"}');
 ok('say: in the asker\'s language when it goes out', I.say(m, 'es') === 'Punto de restauración "Mine" guardado en la TV');
@@ -95,6 +108,12 @@ const e = new Error('That playlist no longer exists.');
 ok('say: an error by its message', I.say(e, 'pt-BR') === 'Essa lista não existe mais.');
 const ek = new Error('The server answered 404.  Check the address.'); ek.key = 'The server answered {n}.  Check the address.'; ek.vars = { n: 404 };
 ok('say: an error with a key', I.say(ek, 'es') === 'El servidor respondió 404.  Comprueba la dirección.');
+
+// Text the code puts together from pieces, which the checker can't see: a Finnish viewer met these in English.
+const fiStays = I.within('fi', () => ['Backup restored: 1 playlist.  TiviBro is restarting…', 'Backup restored from your phone: 2 playlists.  Restarting TiviBro…', 'The guide goes no further back here',
+  'English only', 'Swedish only', 'Your prefixes (0)', 'Add a group suffix…', '4 channels, 0 groups', 'From the theme', 'Your own movies and shows, from a share, a media server or cloud storage.',
+  '12.0 s, aiming for 2 s, most 34 s', '◀ ▶  Skip 30s'].filter((x) => I.t(x) === x));
+ok('fi: text put together in the code is translated', !fiStays.length, fiStays);
 
 // The web editor's and the phone app's dictionaries (service/editor/lang): placeholders kept, plural forms,
 // Spain's and Portugal's the TV's files, and the editor's copy of this file the same.
@@ -155,6 +174,11 @@ ok('Arabic reads right to left, the rest left to right', I.rtl('ar') && I.rtl('a
     });
   });
   ok('the quick menu\'s ' + labels.length + ' buttons read differently in every language', labels.length > 10 && !same.length, same.join(' | '));
+}
+// Adding a language rewrites i18n/langs.json: everything else in it stays, the close map (Serbian in Croatian) included.
+{
+  const was = fs.readFileSync(path.join(__dirname, '../../i18n/langs.json'), 'utf8');
+  ok('i18n-add-lang.js writes langs.json back whole', LANGS.fileText(JSON.parse(was)) === was);
 }
 console.log(fails ? fails + ' failures' : 'all language checks passed');
 process.exit(fails ? 1 : 0);

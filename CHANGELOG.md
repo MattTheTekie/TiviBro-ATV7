@@ -4,19 +4,73 @@
 
 <!-- Start each headline with where it applies: [All], [LG webOS], [Android TV], [Phone app] or [Website].  The release notes group by it. -->
 
+## 0.6.0 (alpha 378, 2026-12-25)
+
+Pre-release: expect rough edges, and keep a backup before installing.
+
+### New in alpha 378
+
+- **[Phone app] Copy a playlist to your other TVs and boxes**, with everything you did to it: its login, groups, favorites, hidden channels, names, clean-up rules and guide matches.  On the playlist's page: **Copy to another TV or box…**.
+- **[Phone app] Change a login on every device at once**: a playlist's **Connection** lists your other devices with the same playlist under **Also change it on**.
+- **[Phone app] Delete a playlist from your other devices**, and **add a guide source to several** (**Also add it to**).
+- **[Phone app] Copy settings to another TV or box**: pick the parts (Appearance, Playback, Audio and subtitles and more) in **Settings > Backups and restore points**.  Playlists and accounts stay as they are.
+- **[All] Bigger keys on the Plex and Jellyfin search**, and a wider box, so the letters read from across the room.
+- **[Android TV] Speak to search Plex and Jellyfin**: on a box with voice search, the search box has a **Speak** key, and the remote's mic button puts what you say into it while that search is open (elsewhere it opens Search, as before).
+- **[LG webOS] Voice search, made easier to find**: the search box's key says **Speak or type**: the TV's keyboard has a mic, and the remote's mic button types into it.  Search says so under its box.
+
+### In alpha 377
+
+- **[Phone app] Add a playlist to several TVs and boxes at once**: **Add playlist…** has **Also add it to**, with the other devices paired with the phone, and a link shared to the app can go to several of them.  Each logs in by itself; the app says which got it and which didn't answer.
+- **[All] Fewer closes with very big movie lists on any TV**: the network helper keeps at most 250,000 titles in memory (a TV held 379,000 and closed).
+- **[All] A shorter log while a channel plays in memory-safe mode**: how much it holds is said once a channel, not every few seconds.
+- **[All] Compare playlists takes a Stalker message whole**: a portal followed by several MACs (each with its date) is one login per MAC on that portal, without pasting the portal again.
+- **[All] A channel whose first connection hangs is asked again at once**: when nothing at all comes from a provider that usually answers within a few seconds, TiviBro asks again after about 6 s instead of waiting out the whole start (17 s before the second try, which then played in 3 s).  A provider that is always slow to start is left to answer as before, and so is a channel that turns out slow on every connection (TiviBro remembers it).
+- **[All] Less waiting on big lists**: Watch from the start looked through every movie for each movie on now, and on a list of 188,000 movies a press could wait up to 7 s.  It now uses an index made once, a little at a time.
+- **[All] Fewer closes on 2 GB TVs with very big movie lists**: the network helper keeps less of the movie and show lists in memory while a channel plays through it.
+- **[All] Your playlists at a glance**: in **Settings > Playlists and accounts** each playlist shows whether it's in use (a green dot), its channels, when it ends (green, yellow when it's under a week, red under two days) and its kind, as separate pills.  "On" and "Off" read as "Sí" and "No" there in Spanish.
+- **[Phone app] The same playlist pills**, and in the web editor.
+- **[Phone app] A Stalker portal's details pasted whole** (the portal, then MAC addresses with their dates) go to the right fields: the address to Portal address and the first MAC to MAC address.
+- **[All] Backups keep your recording set-up**: the series and time rules, the network share recordings go to (with its login) and single recordings still to come are in a backup now, and come back with it, on another TV or box too.
+
+### In alpha 376
+
+- **[All] Easier to read on every theme**: the highlighted row on a red or blue theme has white text instead of black (Tube Red, Crimson, Synthwave, Graphite, GitHub Dark, Solarized Dark, Mint, and your own mix with the standard blue), the faint greys (channel numbers, times) and text in the theme's colour are a little brighter where they read faintly, and titles and cast lines over a movie's picture stay clear on every theme.
+- **[Phone app] White text on the blue buttons**, as on the TV.
+- **[All] Each buffer profile says what it does**: **Settings > Playback > Buffer profile** shows the note of the profile in use beside it (how soon it starts, how much it holds, and when to pick it), so Left and Right read each in turn.  Player engine, Stream format, Connection, Memory-safe playback and When a channel stops working have one for each choice too, as does the box's Buffer before playing.
+- **[Phone app] The same notes under each choice** in Settings' lists, and in the web editor.
+- **[All] Settings are easier to find your way around**: Playback has an **Info panel** part (whether it comes up, how long it stays and what it shows) and a **When a channel has trouble** part, instead of one long Switching channels.  Plex and Jellyfin share a heading in Online services, and the update rows in System are under **Update options**.
+- **[All] Help for the settings that had none**: Reload guide, Dim past programmes, the reminder times, caption and subtitle size, Bold subtitles, Background, the clock, channel numbers, Add a profile, the PIN, Reset every button and Clear log.
+
+### In alpha 375
+
+- **[All] More text follows your language**: after a change of language, the mark on a channel that doesn't play and the bottom line of the app log stayed in the old one.  Button names in **Settings > Remote and buttons** and the seasons on a show's page were in English, and a show's page said **Show** as on a button.
+- **[All] A Trakt list on My media keeps the name it was given**: a list called Home or Favorites was translated.
+- **[All] A Tvheadend server that doesn't answer says so**: "The server refused the connection.  Check the address and port." instead of "The server returned an error (... ECONNREFUSED ...)".
+- **[All] The whole summary on the Movies and Shows home**: the top cuts a long one off after two lines, so **▲** to its buttons now has **Summary**, which shows all of it.
+
+### In alpha 374
+
+- **[All] TiviBro speaks Finnish.**  The TV app, the web editor and the phone app are all translated.  A TV, box, phone or browser set to Finnish gets it by itself, and **Settings > Language** (Suomi) picks it on any other.
+- **[All] Finnish as an audio and subtitle language**: pick it in **Settings > Audio and subtitles**, for the sound, for subtitles that turn on by themselves and for OpenSubtitles.  Sports then puts Finnish channels first, and a movie on a Finnish channel is found by its Finnish title.
+- **[All] More of TiviBro speaks your language**: the buffer meter, the cast and director on a movie's page, and menu lines with a channel's or group's name in them (**Remove from**, **Switch to**, **Remind me**) stayed English.  So did **Movies on now** with nothing on, the headings in **My media**, **Movies** and **Shows**, the board that arranges their shelves, a show's page, and in most languages the first set-up screen (**Username**, **Connect**, **Test connection**).
+- **[Phone app] More of it speaks your language**: saving and restoring a file, finding a category, an update downloading, the cast of a movie, and what the TV answers about pairing, volume and turning off.
+- **[Phone app] Long words fit the buttons on the home screen** instead of being cut in the middle, as in Finnish and German.
+- **[Phone app] The home screen's buttons open the right tab in every language**: Guide, Sports, Movies and Shows, My media and Settings opened the Remote unless the phone was in English.
+- **[All] A language picked from the phone app or the web editor shows on the TV right away**: it was saved, but the TV kept the old one until TiviBro started again.
+- **[All] About 1,400 more texts in every language**: menu lines, notices and lines put together from pieces that stayed in English, like **Block channel**, **Up to date** and **Reloading the playlist**.  The check that finds texts to translate couldn't see them, and now asks every language for them.
+- **[Website] tivibro.app in Finnish**, and it says 15 languages.
+- **[Android TV] 5.1 and 7.1 sound is loud enough on a box**: mixed down to stereo, a movie's voices came out about 11 dB down, so a 5.1 Opus movie from Plex sounded silent on the onn 4K Pro.
+
+### In alpha 373
+
 - **[Phone app] Search on the home screen**: one box finds channels, what's on now and later, and your provider's movies and shows.  It's also at the top of the TV's screen in the app.
 - **[Phone app] A cleaner look**: every icon in one soft grey, sitting on its button without a coloured square behind it (red stays for Record and live, the accent for what's on).  The home screen has the Remote across the card and two even rows of shortcuts, the eighth **More** when there are others; the Quick Settings tile is ticked in the TV's ⋮ menu; **Home** joins the bar at the bottom.
 - **[Phone app] Nothing cut off on the remote's second page**: Guide, On now and Sports are a list of rows, two lines each, and the quick buttons grow with the text.
 - **[Phone app] The guide tells you more**: the episode's title when known, the age rating, genres and score, how long is left, the next two as small cards, and HD or 4K on the channel.
 - **[All] Settings tiles in one style**: each section's icon beside its name in one soft grey, the focused tile's in the accent, instead of a different colour for each.
-
 - **[All] On light themes, what's picked shows in the theme's colour**: the focused tile on the Settings home, the section you're in, the focused setting, the chosen option and the guide's channel row were a pale grey that washed out on a bright TV picture.  They now take the theme's accent, a little stronger.
 
-## 0.6.0 (alpha 372, 2026-12-23)
-
-Pre-release: expect rough edges, and keep a backup before installing.
-
-### New in alpha 372
+### In alpha 372
 
 - **[All] New buttons on title pages**: Plex, Jellyfin and My media pages have one big **Resume** (where you stopped and how long is left, with its progress bar) or **Play**, then round icon buttons with their names under them.  Watched, Watchlist and Favorite light up when on.  **Audio, subs** opens the sound and subtitle tracks side by side.
 - **[All] OK on an episode plays it** on Plex and Jellyfin, as in their own apps: from a show's page, a season's page and Continue watching.  Its own page is under **Hold OK > Episode details**.

@@ -24,9 +24,9 @@ var I18n = (function () {
   'use strict';
   // langs:begin
   // code, name in its own language, name in English (from i18n/langs.json by scripts/i18n-langs.js)
-  var LANGS = [['en', 'English', 'English'], ['es', 'Español', 'Spanish'], ['es-ES', 'Español (España)', 'Spanish (Spain)'], ['fr', 'Français', 'French'], ['pt-BR', 'Português (Brasil)', 'Portuguese (Brazil)'], ['pt-PT', 'Português (Portugal)', 'Portuguese (Portugal)'], ['ru', 'Русский', 'Russian'], ['de', 'Deutsch', 'German'], ['it', 'Italiano', 'Italian'], ['tr', 'Türkçe', 'Turkish'], ['pl', 'Polski', 'Polish'], ['nl', 'Nederlands', 'Dutch'], ['ar', 'العربية', 'Arabic'], ['hi', 'हिन्दी', 'Hindi'], ['hr', 'Hrvatski', 'Croatian'], ['uk', 'Українська', 'Ukrainian']];
+  var LANGS = [['en', 'English', 'English'], ['es', 'Español', 'Spanish'], ['es-ES', 'Español (España)', 'Spanish (Spain)'], ['fr', 'Français', 'French'], ['pt-BR', 'Português (Brasil)', 'Portuguese (Brazil)'], ['pt-PT', 'Português (Portugal)', 'Portuguese (Portugal)'], ['ru', 'Русский', 'Russian'], ['de', 'Deutsch', 'German'], ['it', 'Italiano', 'Italian'], ['tr', 'Türkçe', 'Turkish'], ['pl', 'Polski', 'Polish'], ['nl', 'Nederlands', 'Dutch'], ['ar', 'العربية', 'Arabic'], ['hi', 'हिन्दी', 'Hindi'], ['hr', 'Hrvatski', 'Croatian'], ['uk', 'Українська', 'Ukrainian'], ['fi', 'Suomi', 'Finnish']];
   // Each one's plural rule (see plural below), and the ones made from another (variant)
-  var PLURAL = { 'en': 'one', 'es': 'one', 'es-ES': 'one', 'fr': 'fr', 'pt-BR': 'pt', 'pt-PT': 'pt', 'ru': 'ru', 'de': 'one', 'it': 'one', 'tr': 'one', 'pl': 'pl', 'nl': 'one', 'ar': 'ar', 'hi': 'fr', 'hr': 'ru', 'uk': 'ru' };
+  var PLURAL = { 'en': 'one', 'es': 'one', 'es-ES': 'one', 'fr': 'fr', 'pt-BR': 'pt', 'pt-PT': 'pt', 'ru': 'ru', 'de': 'one', 'it': 'one', 'tr': 'one', 'pl': 'pl', 'nl': 'one', 'ar': 'ar', 'hi': 'fr', 'hr': 'ru', 'uk': 'ru', 'fi': 'one' };
   var FROM = { 'es-ES': 'es', 'pt-PT': 'pt-BR' };
   // Languages TiviBro doesn't have, shown in a close one their speakers read (i18n/langs.json close)
   var CLOSE = { 'bs': 'hr', 'sr': 'hr', 'cnr': 'hr', 'sh': 'hr', 'be': 'ru', 'kk': 'ru', 'ky': 'ru', 'ca': 'es', 'gl': 'es' };
@@ -262,6 +262,7 @@ var I18n = (function () {
   }
   // The language may be another one now: its dictionary loaded, then everything that draws text told.
   function changed() {
+    if (asking) { late = true; return; }             // asked for by a phone (within): once its answer is made
     var was = cur; cur = null; seen = null; cache = {}; cacheN = 0;
     var now = lang();
     if (now === was) return;
@@ -275,13 +276,18 @@ var I18n = (function () {
   function onChange(f) { listeners.push(f); }
   /* Text for someone else: the phone app and the web editor ask in their own language (a.lang), which can
      differ from the TV's.  fn runs with that language and the TV's goes back after.  fn must be synchronous:
-     a promise it returns resolves after the TV's language is back. */
+     a promise it returns resolves after the TV's language is back.  When fn itself changes the TV's language
+     (Settings > Language on the phone), the TV takes the new one right after, not the one put back. */
+  var asking = 0, late = false;
   function within(code, fn) {
     code = String(code || '');
     if (code !== 'en' && !(has(code) && dicts[code])) return fn();
     var keep = { cur: cur, cache: cache, n: cacheN };
-    cur = code; cache = {}; cacheN = 0;
-    try { return fn(); } finally { cur = keep.cur; cache = keep.cache; cacheN = keep.n; }
+    cur = code; cache = {}; cacheN = 0; asking++;
+    try { return fn(); } finally {
+      cur = keep.cur; cache = keep.cache; cacheN = keep.n; asking--;
+      if (!asking && late) { late = false; changed(); }
+    }
   }
 
   /* Messages the TV sends to the web editor and the phone app (webedit.js, phone.js).  An answer often comes

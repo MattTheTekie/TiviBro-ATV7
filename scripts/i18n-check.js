@@ -31,16 +31,24 @@ const RULES = [
   new RegExp(`\\b(?:M|fail)\\(\\s*${STR}`, 'g'),
   new RegExp(`\\bMN\\([^,]+,\\s*${STR}\\s*,\\s*${STR}`, 'g'),
   new RegExp(`\\[\\s*'[a-z]*'\\s*,\\s*${STR}\\s*(?:,\\s*'[a-z:]*'\\s*)?\\]`, 'g'),       // hints: ['ok', 'Play'], ['', 'OK  Play', 'ok'] (the button it answers to)
+  new RegExp(`\\b(?:U\\.)?el\\(\\s*'[a-z0-9]+'\\s*,\\s*(?:'[^']*'|[^,'()]+)\\s*,\\s*${STR}\\s*\\)`, 'g'),       // U.el('div', 'btn', 'Connect'): text put on the screen as it's made
+  new RegExp(`\\brow\\(\\s*${STR}\\s*,\\s*'[a-z0-9]+'`, 'gi'),       // row('Username', 'user'): the set-up screen's fields
+  // The player's reasons for the notice while it reconnects, translated as it's shown (onPlayerState in views.js).
+  new RegExp(`\\b(?:reconnect\\(\\w+|state\\('(?:loading|buffering)')\\s*,\\s*(?:ended \\? )?${STR}(?!\\s*\\+)`, 'g'),
   new RegExp(`\\btel\\(\\s*'[a-z]+'\\s*,\\s*'[^']*'\\s*,\\s*${STR}`, 'g')            // tel('div', 'cls', 'Words'): the pages' own elements
 ];
 // choice(label, sub, values, ['3 hours', '6 hours'], ...): the names of the choices.
 const CHOICE_LABELS = /\bchoice\([^;]*?\],\s*\[((?:\s*(?:'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")\s*,?)+)\]/g;
 
+// noted(choice(...), ['What the first does.', ...]): each option's note (settings.js noted).
+const NOTED = /\bnoted\(choice\([\s\S]*?\}\),\s*\[((?:\s*(?:'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")\s*,?)+)\]\)/g;
+
 // Names and codes that are the same in every language: brands, leagues, formats, a provider's "EN -" prefix.
-const SAME = ['TiviBro', 'YouTube', 'Bolli YouTube', 'Dropbox', 'Google Drive', 'Trakt', 'TMDB  ·', 'Trakt  ·', 'HLS', 'MPEG-TS', 'NBA', 'NFL', 'NHL', 'MLB', 'MLS', 'WNBA', 'EN -'];
+const SAME = ['TiviBro', 'Xtream Codes', 'YouTube', 'Bolli YouTube', 'Dropbox', 'Google Drive', 'Trakt', 'TMDB  ·', 'Trakt  ·', 'HLS', 'MPEG-TS', 'NBA', 'NFL', 'NHL', 'MLB', 'MLS', 'WNBA', 'EN -'];
 function keep(s) {
   s = s.trim();
   if (!/[A-Za-z]{2}/.test(s)) return false;                 // symbols, numbers, "›"
+  if (/^\d+:\d\d[ap]m/.test(s)) return false;               // a time, to measure how wide one is
   if (/^[a-z][a-zA-Z0-9]*$/.test(s)) return false;         // identifiers: 'guide', 'ok'
   if (/^(https?:|\/|#|\.|[a-z]+:\/\/)/.test(s)) return false;
   if (/^[\w-]+\.(js|json|png|svg|html|css)$/.test(s)) return false;
@@ -59,6 +67,8 @@ for (const f of files) {
   }
   CHOICE_LABELS.lastIndex = 0; let c;
   while ((c = CHOICE_LABELS.exec(src))) { const lit = /'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)"/g; let x; while ((x = lit.exec(c[1]))) note(un(x[1], x[2]), f); }
+  NOTED.lastIndex = 0;
+  while ((c = NOTED.exec(src))) { const lit = /'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)"/g; let x; while ((x = lit.exec(c[1]))) note(un(x[1], x[2]), f); }
   // The side menu's names.
   const tabs = /TAB_LABELS = \{([^}]*)\}/.exec(src);
   if (tabs) tabs[1].replace(/'([^']+)'/g, (a, s) => (/ |^[A-Z]/.test(s) ? note(s, f) : 0));
@@ -66,6 +76,9 @@ for (const f of files) {
 // Fixed titles in index.html.
 const html = fs.readFileSync(path.join(ROOT, 'app', 'index.html'), 'utf8').replace(/<script[\s\S]*?<\/script>|<!--[\s\S]*?-->/g, '');
 html.replace(/>([^<>]*[A-Za-z][^<>]*)</g, (a, s) => { s.split(/<br>/).forEach((x) => note(x.replace(/\s+/g, ' '), 'index.html')); return a; });
+// Texts the rules above can't see (a label through a variable, a ternary inside label:, a line made of pieces):
+// listed in i18n/more-texts.json, so every language is asked for them too.
+JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n', 'more-texts.json'), 'utf8')).texts.forEach((s) => note(s, 'i18n/more-texts.json'));
 
 // The dictionaries.
 global.window = global;

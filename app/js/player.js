@@ -96,7 +96,10 @@ var Player = (function () {
     if (Math.abs(s - p.ahead) < 3) return;
     p.ahead = s;
     if (eng.setAhead) eng.setAhead(s);
-    Log.info('player', 'Memory-safe: holding up to ' + s + 's ahead of this ' + (kbps / 1000).toFixed(1) + ' Mbps stream (about ' + MEM_MB + ' MB)');
+    // Said once a stream (issue #536: a channel whose bitrate swings logged it every 10 s for hours, and the report's
+    // log held nothing else); later changes are debug lines.
+    if (!p.memSaid) { p.memSaid = true; Log.info('player', 'Memory-safe: holding up to ' + s + 's ahead of this ' + (kbps / 1000).toFixed(1) + ' Mbps stream (about ' + MEM_MB + ' MB)'); }
+    else Log.debug('player', 'Memory-safe: now ' + s + 's ahead (' + (kbps / 1000).toFixed(1) + ' Mbps)');
   }
   var safeWhy = '';
   function lowMemory() {
@@ -1418,6 +1421,18 @@ var Player = (function () {
     return false;
   }
   /** The provider this channel comes from, for what playmemo.js learns about it. */
+  /* A live channel's first connection that hangs: not a byte after three times what this provider usually takes (at
+     least 6 s), from a provider that usually answers within 4 s.  Asked again once at once instead of waiting out the
+     whole start (issue #527: 17 s of nothing, then the next try played in 3 s).  Not a slow provider's normal wait
+     (a relay that takes 12 to 24 s never qualifies), not a media server, the rewind copy or the converter. */
+  var HUNG_MIN = 6000, HUNG_USUAL_MAX = 4000;
+  function hungStart(now) {
+    if (!cur || !st || !cur.live || cur.hungRetried || cur.server || cur.tshift || cur.conv || cur.timeshift) return false;
+    if (st.tData || st.gotInfo || video.readyState > 0 || (video.buffered && video.buffered.length)) return false;
+    if (window.PlayMemo && PlayMemo.slowStart && PlayMemo.slowStart(cur.ch)) return false;
+    var usual = window.PlayMemo && PlayMemo.firstDataUsual ? PlayMemo.firstDataUsual(memoHost()) : null;
+    return usual != null && usual < HUNG_USUAL_MAX && now - st.at > Math.max(HUNG_MIN, usual * 3);
+  }
   function memoHost() { return cur ? hostOf(cur.origUrl || cur.url) : ''; }
   var NOT_TS = /\.(mkv|mp4|m4v|mov|avi|webm|wmv|asf|ogv|3gp)(\?|$)/i;   // movie files the built-in demuxer can't read
   function nextEngine(failed) {
@@ -1441,12 +1456,20 @@ var Player = (function () {
     }
     return null;
   }
+  /* What went wrong, without what's done about it ("Picture froze, reconnecting": "picture froze"), in the language.
+     Every translation says it in the same order, after its last comma.  German keeps its capital: often a noun. */
+  function problemText(why) {
+    var en = String(why), tail = /,?\s*(?:retrying|reconnecting|trying again)\.?$/i, s = T(en);
+    if (s === en) s = en.replace(tail, '');
+    else if (tail.test(en)) s = s.replace(/[,،][^,،]*$/, '');
+    s = s.replace(/\s+$/, '').replace(/\.$/, '');
+    return typeof I18n !== 'undefined' && I18n.lang() === 'de' ? s : s.charAt(0).toLowerCase() + s.slice(1);
+  }
   /* While a channel has trouble, the spinner says what went wrong and what is being tried now, instead of just
      "Tuning": a try after a failure, or on another player than the usual one.  The first try says nothing more. */
   function attemptText(kind) {
     if (!cur || !cur.lastWhy) return '';
-    var problem = String(cur.lastWhy).replace(/,?\s*(?:retrying|reconnecting|trying again)\.?$/i, '').replace(/\s+$/, '');
-    problem = (problem.charAt(0).toLowerCase() + problem.slice(1)).replace(/\.$/, '');
+    var problem = problemText(cur.lastWhy);
     /* Always which player this try is on (discussion #36: a switch between the TV player, MPEG-TS and HLS while
        retrying wasn't visible): its name when it changes, and on every try after. */
     var name = SPIN_NAMES[kind] || kind, fresh = cur.spinKind !== kind;
@@ -1937,7 +1960,14 @@ var Player = (function () {
         Log.info('player', 'Playing after ' + (now - st.at) + 'ms with ' + ahead.toFixed(1) + 's buffered' + (ahead < p.prebuffer ? ' (prebuffer timed out)' : '') + (video.videoHeight ? ', ' + video.videoWidth + 'x' + video.videoHeight : '') +
           (cur.dataMs ? ' (first data ' + cur.dataMs + 'ms, first picture ' + (cur.picMs || cur.dataMs) + 'ms)' : ''));
         pictureCheck(token, st);
-        if (cur.live && !cur.timeshift && !cur.tshift && window.PlayMemo) { if (!channelEngine(cur.ch)) PlayMemo.worked(cur.ch, st.kind, cur.usual); PlayMemo.started(memoHost()); }
+        if (cur.live && !cur.timeshift && !cur.tshift && window.PlayMemo) {
+          if (!channelEngine(cur.ch)) PlayMemo.worked(cur.ch, st.kind, cur.usual);
+          PlayMemo.started(memoHost());
+          if (cur.dataMs && PlayMemo.firstData && !cur.hungRetried) PlayMemo.firstData(memoHost(), cur.dataMs);   // for hungStart
+          /* Asked again and the second connection was as slow (Chaos Slow Start: every connection waits 8 s): the channel
+             is slow, not the connection, so hungStart leaves it be from now on.  Quick after asking again: it helped. */
+          if (cur.hungRetried && PlayMemo.setSlowStart) PlayMemo.setSlowStart(cur.ch, (cur.dataMs || cur.startMs) > HUNG_MIN);
+        }
         if (bf.length && video.currentTime < first && !cur.startAt) { try { video.currentTime = first + 0.05; } catch (e) {} }
         st.growAt = now;
         if (!cur.live) { st.from = cur.startAt || cur.pos || 0; st.playMs = 0; }
@@ -1951,6 +1981,10 @@ var Player = (function () {
       /* The rewind buffer (cur.tshift) is the channel's copy on the TV's own drive: it starts in a second or two, so
          once it has played, 6 s without a picture is the copy's player stuck, not the provider (a provider drop left HLS at 0.1 s
          buffered across a break in the copy for 19 s, twice, before the TV player played it at once). */
+      } else if (hungStart(now)) {
+        cur.hungRetried = true;
+        Log.warn('player', 'Nothing came on this connection after ' + Math.round((now - st.at) / 1000) + 's (this provider usually answers in ' + (PlayMemo.firstDataUsual(memoHost()) / 1000).toFixed(1) + 's): asking again');
+        return reconnect(myToken, 'Nothing came on the first connection, asking again');
       } else if (ac3Stuck(now, ahead, myToken)) { return;
       } else if (now - st.at > (cur.swapFrom && !cur.swapPlayed ? 8000 : cur.server ? SERVER_QUIET + 8000 + need * 1000 : cur.tshift && cur.everPlayed ? 6000 + need * 1000 : 15000 + need * 1000) ||
           // The demuxer knows what the stream is (its codecs came) but after 8 s nothing it made could be

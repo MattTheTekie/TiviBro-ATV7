@@ -982,9 +982,11 @@ ok('other files play directly, without subtitle extraction', mp4.calls.length ==
   t.last().statisticsInfo = { speed: 375 };            // 3 Mbps
   t.run(12000);
   ok('issue #121: memory-safe gives a light channel its profile\'s read-ahead', t.logs.some(l => /Memory-safe: holding up to 45s ahead of this 3\.0 Mbps/.test(l)), t.logs.filter(l => /Memory-safe/.test(l)).join(' | '));
+  let cap121 = 0; t.P.on('stats', (x) => { cap121 = x.cap; });
   t.last().statisticsInfo = { speed: 2500 };           // 20 Mbps
   t.run(12000);
-  ok('issue #121: and a heavy one less than 20 s', t.logs.some(l => /Memory-safe: holding up to 10s ahead of this 20\.0 Mbps/.test(l)), t.logs.filter(l => /Memory-safe/.test(l)).join(' | '));
+  ok('issue #121: and a heavy one less than 20 s', cap121 === 10, cap121);
+  ok('issue #536: said once a stream, not at every change', t.logs.filter(l => /Memory-safe: holding up to/.test(l)).length === 1);
   t = setup({ settings: { buffer: 'stable' } });
   t.nav.deviceMemory = 4;
   t.P.play({ n: 'Big', url: 'http://p/live/u/p/122.ts' });
@@ -1271,6 +1273,43 @@ const pEarly = (async () => {
   ok('file track 1 (English) on a TV that lists the default (Turkish) first', tvf(0, [{ id: 0, lang: 'tr' }, { id: 1, lang: 'en' }], { tracks: [{ lang: 'eng' }, { lang: 'tur' }] }) === 1);
   ok('file track 2 kept where the TV has it in the same place', tvf(1, [{ id: 0, lang: 'en' }, { id: 1, lang: 'tr' }], { tracks: [{ lang: 'eng' }, { lang: 'tur' }] }) === 1);
   ok('Plex audio: nothing in that language, none', pt(tv, { exact: true, i: 0, n: 5, lang: 'fre' }) === null);
+}
+
+// ---- issue #527: a live channel's first connection that hangs is asked again at once, from a provider that's usually quick ----
+{
+  const memoOf = (fd) => ({ 'tivibro.playMemo': JSON.stringify({ v: 1, ch: {}, h: { hq: { n: 5, d: 0, ms: 0, t: 1e9, fn: 3, fd } } }) });
+  let th = setup({ memo: memoOf(1500) });
+  th.P.play({ n: 'Hangs', url: 'http://hq/live/u/p/527.ts' });
+  th.video.readyState = 0; th.run(5000);
+  ok('#527: no early retry before 6 s', th.made.length === 1, th.made.length);
+  th.run(2000);
+  ok('#527: nothing after 6 s from a quick provider: asked again', th.logs.some(l => /Nothing came on this connection after 6s/.test(l)) && th.made.length === 2, th.made.length + ' ' + th.logs.filter(l => /Nothing came/.test(l)).join(' | '));
+  th.run(500); th.feed(0, 20); th.run(3000);
+  ok('#527: the second connection plays', th.P.playing);
+  ok('#527: quick after asking again: not marked slow', !th.ctx.PlayMemo.slowStart({ n: 'Hangs', url: 'http://hq/live/u/p/527.ts' }));
+  // A channel slow on every connection (8 s each time): marked, and left to answer the next time.
+  th = setup({ memo: memoOf(1500) });
+  const slowCh = { n: 'Slow channel', k: 'x907', url: 'http://hq/live/u/p/907.ts' };
+  th.P.play(slowCh); th.video.readyState = 0; th.run(6500);
+  ok('#527: slow channel: asked again once', th.made.length === 2, th.made.length);
+  th.video.readyState = 0; th.run(7500);
+  ok('#527: only once per channel start', th.logs.filter(l => /Nothing came on this connection/.test(l)).length === 1);
+  th.feed(0, 20); th.run(3000);
+  ok('#527: ...it was as slow again: marked slow to start', th.P.playing && th.ctx.PlayMemo.slowStart(slowCh));
+  th.P.stop(); th.run(500);
+  th.P.play(slowCh); th.video.readyState = 0; th.video._ranges = []; const before = th.made.length; th.run(9000);
+  ok('#527: ...and the next time it isn\'t asked again early', th.made.length === before && th.logs.filter(l => /Nothing came on this connection/.test(l)).length === 1, (th.made.length - before) + ' ' + th.logs.slice(-5).join(' | '));
+  // A provider that is slow to start (a relay: 9 s) waits as before.
+  th = setup({ memo: memoOf(9000) });
+  th.P.play({ n: 'Slow relay', url: 'http://hq/live/u/p/528.ts' });
+  th.video.readyState = 0; th.run(12000);
+  ok('#527: a provider that usually takes 9 s is left to answer', !th.logs.some(l => /Nothing came/.test(l)) && th.made.length === 1, th.made.length);
+  // A start that played teaches the provider's first-data time.
+  const ls = {};
+  th = setup({ memo: ls });
+  for (let i = 0; i < 3; i++) { th.P.play({ n: 'Learn ' + i, url: 'http://hq/live/u/p/53' + i + '.ts' }); th.run(800); th.feed(0, 20); th.run(3000); }
+  th.ctx.PlayMemo.firstData && th.run(4000);
+  ok('#527: three starts teach the usual first-data time', th.ctx.PlayMemo.firstDataUsual('hq') > 0 && th.ctx.PlayMemo.firstDataUsual('hq') < 2000, th.ctx.PlayMemo.firstDataUsual('hq'));
 }
 
 Promise.all([p152, pFar, pOwn, pEarly]).then(() => {

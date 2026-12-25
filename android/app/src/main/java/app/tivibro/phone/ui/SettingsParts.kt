@@ -194,10 +194,31 @@ internal fun ChoiceSheet(r: SetRow, onDismiss: () -> Unit, onChoose: (Int) -> Un
                         if (on) Box(Modifier.size(10.dp).clip(CircleShape).background(Accent))
                     }
                     Spacer(Modifier.width(12.dp))
-                    Text(o, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium)
+                    // An option with a note (the buffer profiles): what it does and when to pick it, under its name.
+                    val note = r.notes.getOrNull(n).orEmpty()
+                    Column {
+                        Text(o, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium)
+                        if (note.isNotBlank()) Text(note, color = if (on) TextHi else Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 3.dp))
+                    }
                 }
             }
             Text(tr("Tap one to save it."), color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(6.dp, 4.dp))
+        }
+    }
+}
+
+/** A Settings row's parts as pills (settings.js playlistChips), each coloured by its tone: ok and bad with a dot. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+internal fun RowChips(chips: List<Pair<String, String>>) {
+    androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        chips.forEach { (t, tone) ->
+            val bg = when (tone) { "ok" -> Good.copy(alpha = 0.16f); "bad" -> Bad.copy(alpha = 0.2f); "warn" -> Color(0xFFF2B33D).copy(alpha = 0.22f); "info" -> Accent.copy(alpha = 0.18f); else -> Panel2 }
+            Row(Modifier.clip(RoundedCornerShape(50)).background(bg).padding(10.dp, 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                // In use or not responding, and an end date far off or near: a green or red dot first.
+                if (tone == "ok" || tone == "bad") { Box(Modifier.size(8.dp).clip(CircleShape).background(if (tone == "ok") Good else Bad)); Spacer(Modifier.width(6.dp)) }
+                Text(t, color = if (tone == "info") Accent else TextHi, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+            }
         }
     }
 }

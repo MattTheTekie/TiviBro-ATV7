@@ -867,7 +867,7 @@ var WebEdit = (function () {
         return snap('auto', 'Before restoring "' + s.name + '"').then(function () {
           writeEdits(s.data.edits || {}, s.data.names);
           Log.info('webedit', 'Restored "' + s.name + '" from ' + new Date(s.at).toISOString() + (s.pls && s.pls.length > 1 ? ' (' + s.pls.length + ' playlists)' : ''));
-          U.toast('Restored "' + s.name + '"');
+          U.toast(I18n.t('Restored "{x}"', { x: s.name }));
           // A playlist the point covers that is off now keeps its own edits (blend).
           var cov = coverOf(s.data.names), off = cov ? Object.keys(cov).filter(function (id) { var q = id && Store.byId(id); return q && q.off; }).map(function (id) { return Store.byId(id).name || 'a playlist'; }) : [];
           return push(true).then(function () { return { msg: MJ(M('Restored "{x}".  The TV is using it now.', { x: s.name }), off.length ? '  ' : '', !off.length ? '' : off.length > 1 ? M('{x} are off, so their part was not restored.', { x: off.join(', ') }) : M('{x} is off, so its part was not restored.', { x: off[0] })) }; });
@@ -1182,7 +1182,12 @@ var Backup = (function () {
       var b = { app: 'TiviBro', kind: 'backup', format: 2, version: TIVIBRO_VERSION, platform: platform(), created: new Date().toISOString(), settings: s, edits: edits, snaps: snaps, accounts: accounts() };
       if (Object.keys(f.files).length) b.files = f.files;
       if (f.left.length) { b.filesLeft = f.left; Log.warn('backup', f.left.length + ' playlist file(s) left out of the backup'); }
-      return b;
+      // Recording rules, the network share and recordings still to come: the helper keeps them, not the settings.
+      if (typeof Record === 'undefined' || !Record.backupPart) return b;
+      return Record.backupPart().then(function (r) {
+        if (r && ((r.rules && r.rules.length) || r.target || (r.upcoming && r.upcoming.length))) b.recording = r;
+        return b;
+      });
     });
   }
   // ACCOUNTS as they are on this TV: { key: the stored text }, those that hold anything.
@@ -1234,7 +1239,10 @@ var Backup = (function () {
     var acc = restoreAccounts(b.accounts);
     Log.info('backup', 'Restored a backup from ' + b.created + ' with ' + next.playlists.length + ' playlist(s)' + (other ? ' (from ' + (b.platform || 'webos') + ': this device\'s remote and player settings kept)' : '') + (acc ? ' and ' + acc + ' account and service record(s) (My media, Plex, Jellyfin, OpenSubtitles and their choices)' : ''));
     var snaps = b.snaps || {};
-    return Promise.all(Object.keys(snaps).map(function (id) { return Array.isArray(snaps[id]) ? Store.bigSet('snaps:' + id, snaps[id]).catch(function () {}) : null; }))
+    // The backup's recording rules, share and recordings to come, to the helper (a backup from before has none).
+    var rec = b.recording && typeof Record !== 'undefined' && Record.restorePart
+      ? Record.restorePart(b.recording).catch(function (e) { Log.warn('backup', 'Recording rules not put back: ' + e.message); }) : null;
+    return Promise.all(Object.keys(snaps).map(function (id) { return Array.isArray(snaps[id]) ? Store.bigSet('snaps:' + id, snaps[id]).catch(function () {}) : null; }).concat([rec]))
       .then(function () { return { playlists: next.playlists.length, accounts: acc }; });
   }
   return { create: create, restore: restore, check: check };

@@ -31,7 +31,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -55,7 +54,8 @@ import kotlinx.coroutines.launch
 @Composable
 fun ShareScreen(model: AppModel, text: String, tvs: List<TvUi>, onBack: () -> Unit, onPair: () -> Unit) {
     val link = remember(text) { ProviderLink.find(text) }
-    var pick by remember { mutableStateOf(tvs.firstOrNull { it.power == Power.ON }?.tv?.id ?: tvs.firstOrNull()?.tv?.id) }
+    // The devices to add it to: one or several (the first one on is ticked to start with).
+    var picked by remember { mutableStateOf(setOfNotNull(tvs.firstOrNull { it.power == Power.ON }?.tv?.id ?: tvs.firstOrNull()?.tv?.id)) }
     var name by remember { mutableStateOf("") }
     var use by remember { mutableStateOf(true) }
     var busy by remember { mutableStateOf(false) }
@@ -67,7 +67,7 @@ fun ShareScreen(model: AppModel, text: String, tvs: List<TvUi>, onBack: () -> Un
     Scaffold(
         containerColor = Ink,
         topBar = {
-            TopAppBar(title = { Text("Add a playlist") }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr("Back")) } },
+            TopAppBar(title = { Text(tr("Add a playlist")) }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr("Back")) } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Ink))
         },
     ) { pad ->
@@ -81,7 +81,7 @@ fun ShareScreen(model: AppModel, text: String, tvs: List<TvUi>, onBack: () -> Un
                             link == null -> { Text(tr("No link found"), fontWeight = FontWeight.SemiBold); Text(tr("Share the link your provider sent: the long one with your username and password in it."), color = Muted, style = MaterialTheme.typography.bodySmall) }
                             link.bare -> { Text(tr("Only a server address"), fontWeight = FontWeight.SemiBold); Text(tr("{x} has no login in it.  Share the full link your provider sent, or add it on the TV.", "x" to link.host), color = Muted, style = MaterialTheme.typography.bodySmall) }
                             link.xtream -> { Text(tr("Xtream Codes login"), fontWeight = FontWeight.SemiBold); Text(tr("{x}, username {y}.  The password stays hidden.", "x" to link.host, "y" to link.user), color = Muted, style = MaterialTheme.typography.bodySmall) }
-                            else -> { Text("M3U playlist", fontWeight = FontWeight.SemiBold); Text(link.host, color = Muted, style = MaterialTheme.typography.bodySmall) }
+                            else -> { Text(tr("M3U playlist"), fontWeight = FontWeight.SemiBold); Text(link.host, color = Muted, style = MaterialTheme.typography.bodySmall) }
                         }
                     }
                 }
@@ -89,7 +89,7 @@ fun ShareScreen(model: AppModel, text: String, tvs: List<TvUi>, onBack: () -> Un
             if (link == null || link.bare) { Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text(tr("Close")) }; return@Column }
             if (tvs.isEmpty()) {
                 Text(tr("Pair your TV first: on the TV, open TiviBro, Settings, Phone app and web editor, Pair the TiviBro app."), color = Muted)
-                Button(onClick = onPair, modifier = Modifier.fillMaxWidth()) { Text("Add a TV") }
+                Button(onClick = onPair, modifier = Modifier.fillMaxWidth()) { Text(tr("Add a TV")) }
                 return@Column
             }
             done?.let { msg ->
@@ -99,15 +99,15 @@ fun ShareScreen(model: AppModel, text: String, tvs: List<TvUi>, onBack: () -> Un
             }
             Text(tr("Add it to"), style = MaterialTheme.typography.labelLarge, color = Muted)
             tvs.forEach { u ->
-                Row(Modifier.fillMaxWidth().clickable { pick = u.tv.id }, verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(selected = pick == u.tv.id, onClick = { pick = u.tv.id })
+                Row(Modifier.fillMaxWidth().clickable { picked = if (u.tv.id in picked) picked - u.tv.id else picked + u.tv.id }, verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = u.tv.id in picked, onCheckedChange = { on -> picked = if (on) picked + u.tv.id else picked - u.tv.id })
                     Column {
                         Text(u.tv.name)
                         Text(if (u.power == Power.ON) tr("On") else if (u.power == Power.STARTING) tr("On, connection starting") else if (u.power == Power.OFF) tr("Off or not reachable") else "…", color = Muted, style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }
-            OutlinedTextField(name, { name = it }, singleLine = true, label = { Text("Name (optional)") }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(name, { name = it }, singleLine = true, label = { Text(tr("Name (optional)")) }, modifier = Modifier.fillMaxWidth())
             Row(Modifier.fillMaxWidth().clickable { use = !use }, verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(use, { use = it }); Text(tr("Switch the TV to it when it's added"))
             }
@@ -115,16 +115,26 @@ fun ShareScreen(model: AppModel, text: String, tvs: List<TvUi>, onBack: () -> Un
             if (error != null) TriedLog(tried)
             Button(
                 onClick = {
-                    val id = pick ?: return@Button
+                    val ids = tvs.map { it.tv.id }.filter { it in picked }
+                    if (ids.isEmpty()) return@Button
                     busy = true; error = null; tried = emptyList()
                     scope.launch {
-                        try { done = model.addPlaylist(id, link.link, name.trim(), use) }
+                        try {
+                            // The first device answers as before (its message, or its error with what it tried); then each other one.
+                            val first = model.addPlaylist(ids[0], link.link, name.trim(), use)
+                            val ok = mutableListOf<String>(); val missed = mutableListOf<String>()
+                            ids.drop(1).forEach { other ->
+                                val n = tvs.first { it.tv.id == other }.tv.name
+                                try { model.addPlaylist(other, link.link, name.trim(), use); ok += n } catch (e: Exception) { missed += n }
+                            }
+                            done = alsoMessage(first, ok, missed)
+                        }
                         catch (e: TbException) { error = e.message; tried = e.details }
                         catch (e: Exception) { error = tr("The TV didn't answer.  Is it on, and on the same network?") }
                         finally { busy = false }
                     }
                 },
-                enabled = !busy && pick != null, modifier = Modifier.fillMaxWidth().height(52.dp),
+                enabled = !busy && picked.isNotEmpty(), modifier = Modifier.fillMaxWidth().height(52.dp),
             ) {
                 if (busy) { CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp); Spacer(Modifier.width(10.dp)); Text(tr("Checking the login on the TV…")) }
                 else Text(tr("Add to the TV"))

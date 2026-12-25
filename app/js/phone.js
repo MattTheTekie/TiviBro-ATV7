@@ -78,7 +78,7 @@ var Phone = (function () {
   // Commands wait until TiviBro has its channels (a phone may have opened it a moment ago).  A few
   // questions work on a TV with no playlist yet: adding one, typing into the set-up screen, backups.
   function ready() { return typeof Library !== 'undefined' && Library.count() > 0 && Views.tab; }
-  var EARLY = { playlist: 1, input: 1, backup: 1, restore: 1, mymedia: 1, reminders: 1, snaps: 1, plex: 1 };
+  var EARLY = { share: 1, playlist: 1, input: 1, backup: 1, restore: 1, mymedia: 1, reminders: 1, snaps: 1, plex: 1 };
   /* Does what the phone app asked (a key, typing, a setting, a backup and the rest), waiting until TiviBro is ready
      unless it's one of the EARLY asks.  The phone's activity keeps the screensaver away. */
   function run(c, tries) {
@@ -206,7 +206,7 @@ var Phone = (function () {
   }
   function plural(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
   var found = [];                        // the media servers the last Look for servers found (mymedia)
-  var KIDS_NO = { settings: 1, chan: 1, vis: 1, recordings: 1, snaps: 1, playlist: 1, restore: 1, mymedia: 1, logs: 1 };
+  var KIDS_NO = { share: 1, settings: 1, chan: 1, vis: 1, recordings: 1, snaps: 1, playlist: 1, restore: 1, mymedia: 1, logs: 1 };
   var ASK = {
     /* The guide for a page of channels: what is on at `at` and the two after it.  Channels whose guide
        isn't loaded yet come back without programmes (and the guide starts loading them); the phone asks
@@ -325,7 +325,7 @@ var Phone = (function () {
       else if (op === 'group') {
         var g = Library.customGroups().filter(function (x) { return x.id === a.group; })[0];
         if (!g) throw new Error('That group isn\'t on the TV any more.');
-        if (a.on !== false) { if (!Library.canGroup(c)) throw new Error('This playlist isn\'t mixed into Favorites and your groups.  On the TV: Settings > Playlists and accounts > the playlist > Mix into the first playlist.'); Library.copyTo(g.id, [c.k]); msg = 'Added to ' + g.name; } else { Library.removeFrom(g.id, c.k); msg = 'Taken out of ' + g.name; }
+        if (a.on !== false) { if (!Library.canGroup(c)) throw new Error('This playlist isn\'t mixed into Favorites and your groups.  On the TV: Settings > Playlists and accounts > the playlist > Mix into the first playlist.'); Library.copyTo(g.id, [c.k]); msg = I18n.t('Added to {x}', { x: g.name }); } else { Library.removeFrom(g.id, c.k); msg = I18n.t('Taken out of {x}', { x: g.name }); }
       } else if (op === 'newgroup') {
         var nm = String(a.name || '').trim().slice(0, 80); if (!nm) throw new Error('Give the group a name.');
         if (!Library.canGroup(c)) throw new Error('This playlist isn\'t mixed into Favorites and your groups.  On the TV: Settings > Playlists and accounts > the playlist > Mix into the first playlist.');
@@ -335,7 +335,7 @@ var Phone = (function () {
         Teams.follow(tm.id, a.on !== false); msg = a.on !== false ? 'Following the ' + tm.name + '.  Find them in My teams.' : 'Stopped following the ' + tm.name;
       } else if (op === 'logo') {
         // A logo of your own: a link, or a small picture the phone made (data:); empty goes back to the provider's.
-        var lv = Library.setLogo(c.k, a.url); msg = lv ? 'New logo for ' + Library.name(c) : 'Back to the provider\'s logo';
+        var lv = Library.setLogo(c.k, a.url); msg = lv ? I18n.t('New logo for {x}', { x: Library.name(c) }) : 'Back to the provider\'s logo';
       } else if (op !== 'info') throw new Error('Unknown change');
       if (op !== 'info') { Views.refreshLists(true); lineupAt = 0; sendLineup(); }
       var team = Teams.ofChannel(c);
@@ -755,6 +755,8 @@ var Phone = (function () {
       var r = Subs.fromAfar(name, text, c && c.from || '');
       return { msg: 'On the TV: ' + r.label + ', ' + r.lines + ' lines.', label: r.label, lines: r.lines };
     },
+    // Your set-up shared with your other TVs and boxes from the phone app (share.js): a playlist, a new login, settings.
+    share: function (a) { return Share.ask(a || {}); },
     backup: function () {
       return Backup.create().then(function (b) { Store.settings.lastBackup = Date.now(); Store.saveSettings(); return { backup: b }; });
     },

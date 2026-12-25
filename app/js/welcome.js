@@ -9,7 +9,7 @@
    (or the form after it) is up, the helper tells phones that this TV still needs setting up. */
 var Welcome = (function () {
   'use strict';
-  var T = function (s) { return I18n.t(s); };
+  var T = function (s, v) { return I18n.t(s, v); };
   // Each choice's line drawing: a phone, play, a download, a plus.
   var ICON = {
     phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
@@ -56,7 +56,8 @@ var Welcome = (function () {
       // Language: ◀ ▶, as on the form.
       var ld = U.el('div', 'field lang'), cur = I18n.setting();
       ld.appendChild(U.el('label', '', 'Language'));
-      var name = I18n.name(I18n.lang()) + (cur === 'auto' ? (box ? '  (box)' : '  (TV)') : '');
+      var name = I18n.name(I18n.lang());
+      if (cur === 'auto') name = T('{x} (automatic)', { x: name });
       var v = U.el('div', 'val pick'), a = U.el('span', 'arr', '◀'), b = U.el('span', 'arr', '▶');
       a.addEventListener('click', function (e) { e.stopPropagation(); nextLang(-1); });
       b.addEventListener('click', function (e) { e.stopPropagation(); nextLang(1); });
