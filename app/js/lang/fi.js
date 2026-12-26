@@ -4184,8 +4184,6 @@ I18n.add('fi', {
   "Terminal": "Terminal",
   "GitHub Dark": "GitHub Dark",
   "Ayu Dark": "Ayu Dark",
-  "Type a word: buffer, subtitles, clock, DNS…": "Kirjoita sana: puskuri, tekstitykset, kello, DNS…",
-  "A word from its name": "Nimi tai sen osa",
   "Hold OK  back to fullscreen": "Pidä OK  takaisin koko näyttöön",
   "Hold OK on the filters  back to fullscreen": "Pidä OK suodattimissa  takaisin koko näyttöön",
   "Settings shown": "Näytettävät asetukset",
@@ -6287,5 +6285,15 @@ I18n.add('fi', {
   "This playlist with its login, groups, favorites, hidden channels, names and clean-up rules, to the TVs and boxes paired with your phone.": "Tämä soittolista kirjautumistietoineen, ryhmineen, suosikkeineen, piilotettuine kanavineen, nimineen ja siivoussääntöineen puhelimeesi yhdistettyihin televisioihin ja boksseihin.",
   "This playlist's file couldn't be read.": "Tämän soittolistan tiedostoa ei voitu lukea.",
   "Unknown request.": "Tuntematon pyyntö.",
-  "Update the TiviBro phone app for this.": "Päivitä tätä varten TiviBron puhelinsovellus."
+  "Update the TiviBro phone app for this.": "Päivitä tätä varten TiviBron puhelinsovellus.",
+  "A plate behind every channel logo, so a black logo shows on a dark theme and a white logo on a light one.  Grey keeps both black and white logos readable; light or dark suits logos that are mostly one or the other.": "Kunkin kanavalogon taakse tulee alusta, jotta musta logo näkyy tummassa teemassa ja valkoinen logo vaaleassa.  Harmaa pitää sekä mustat että valkoiset logot luettavina. Vaalea tai tumma sopii logoille, jotka ovat enimmäkseen toista tai toista.",
+  "Behind channel logos": "Kanavalogojen tausta",
+  "Dark plate": "Tumma alusta",
+  "Grey plate": "Harmaa alusta",
+  "Light plate": "Vaalea alusta",
+  "The provider didn't send catch-up for that time.  Back to live.": "Palveluntarjoaja ei lähettänyt jälkikatselua tälle ajalle.  Palataan suoraan lähetykseen.",
+  "This channel's catch-up didn't answer a moment ago": "Tämän kanavan jälkikatselu ei vastannut hetki sitten",
+  "Not on your channels": "Ei kanavillasi",
+  "Today's sports, with scores from ESPN and the Alpine skiing schedule from FIS.  See which of your channels show them.  Blue (or Hold OK on a game) picks the leagues.": "Päivän urheilu, tulokset ESPN:ltä ja alppihiihdon aikataulu FIS:ltä.  Näet, millä kanavillasi niitä näytetään.  Blue (tai OK pitkään ottelun kohdalla) valitsee sarjat.",
+  "Which leagues Sports shows, and the order of its rows.  On Sports itself: Blue, or Hold OK on a game.": "Mitkä sarjat Urheilu näyttää ja missä järjestyksessä rivit ovat.  Urheilu-näkymässä: Blue tai OK pitkään ottelun kohdalla."
 });

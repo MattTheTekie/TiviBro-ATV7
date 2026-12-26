@@ -930,7 +930,7 @@ I18n.add('fr', {
   "OK  type": 'OK  taper', "◀ ▶  what to show": '◀ ▶  quoi afficher', "OK  search again": 'OK  chercher à nouveau',
   "OK  cancel the reminder": 'OK  annuler le rappel', "OK  remind me": 'OK  me le rappeler', "OK  replay": 'OK  revoir', "OK  watch": 'OK  regarder',
   "No categories": 'Aucune catégorie', "No channels": 'Aucune chaîne', "No groups": 'Aucun groupe', "Nothing here": 'Rien ici',
-  "A word from its name": 'Un mot de son nom', "Search: subtitles, buffer, clock…": 'Recherche : sous-titres, mémoire tampon, horloge…',
+  "Search: subtitles, buffer, clock…": 'Recherche : sous-titres, mémoire tampon, horloge…',
   "Tuning": 'Changement de chaîne', "Buffering  {n}%": 'Chargement  {n} %',
   "A channel for this box": 'Une chaîne pour ce boîtier', "About this": 'À propos', "Add a channel": 'Ajouter une chaîne', "All settings": 'Tous les réglages',
   "Away": 'Extérieur',
@@ -1357,7 +1357,6 @@ I18n.add('fr', {
   "Terminal": "Terminal",
   "GitHub Dark": "GitHub Dark",
   "Ayu Dark": "Ayu Dark",
-  "Type a word: buffer, subtitles, clock, DNS…": "Tapez un mot : tampon, sous-titres, horloge, DNS…",
   "{n} setting": "{n} réglage",
   "{n} settings": "{n} réglages",
   "Hold OK  back to fullscreen": "Maintenir OK  retour au plein écran",
@@ -5098,5 +5097,15 @@ I18n.add('fr', {
   "This playlist with its login, groups, favorites, hidden channels, names and clean-up rules, to the TVs and boxes paired with your phone.": "Cette liste avec son identifiant, ses groupes, ses favoris, ses chaînes masquées, ses noms et ses règles de nettoyage, vers les TV et box associées à votre téléphone.",
   "This playlist's file couldn't be read.": "Le fichier de cette liste n'a pas pu être lu.",
   "Unknown request.": "Requête inconnue.",
-  "Update the TiviBro phone app for this.": "Mettez à jour l'appli TiviBro du téléphone pour cela."
+  "Update the TiviBro phone app for this.": "Mettez à jour l'appli TiviBro du téléphone pour cela.",
+  "A plate behind every channel logo, so a black logo shows on a dark theme and a white logo on a light one.  Grey keeps both black and white logos readable; light or dark suits logos that are mostly one or the other.": "Un fond derrière chaque logo de chaîne, pour qu'un logo noir reste visible sur un thème sombre et un logo blanc sur un thème clair.  Le gris garde lisibles les logos noirs comme les blancs; clair ou sombre convient aux logos qui sont surtout de l'un ou de l'autre.",
+  "Behind channel logos": "Derrière les logos des chaînes",
+  "Dark plate": "Fond sombre",
+  "Grey plate": "Fond gris",
+  "Light plate": "Fond clair",
+  "The provider didn't send catch-up for that time.  Back to live.": "Le fournisseur n'a pas envoyé de rattrapage pour cette heure.  Retour au direct.",
+  "This channel's catch-up didn't answer a moment ago": "Le rattrapage de cette chaîne n'a pas répondu à l'instant",
+  "Not on your channels": "Pas dans vos chaînes",
+  "Today's sports, with scores from ESPN and the Alpine skiing schedule from FIS.  See which of your channels show them.  Blue (or Hold OK on a game) picks the leagues.": "Le sport du jour, avec les scores d'ESPN et le calendrier du ski alpin de la FIS.  Voyez quelles chaînes les diffusent.  Bleu (ou OK maintenu sur un match) choisit les ligues.",
+  "Which leagues Sports shows, and the order of its rows.  On Sports itself: Blue, or Hold OK on a game.": "Les ligues affichées dans Sport et l'ordre de ses lignes.  Dans Sport même : Bleu, ou OK maintenu sur un match."
 });

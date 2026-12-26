@@ -174,6 +174,10 @@ body.full .vid-error{left:50%;right:auto;bottom:auto;top:40%;transform:translate
 .osd-num{font-size:40px;color:var(--accent-text);font-variant-numeric:tabular-nums}
 .osd-name{font-size:44px;font-weight:700}
 .osd-logo{display:block;max-width:560px;max-height:110px;margin-bottom:6px;filter:drop-shadow(0 4px 16px rgba(0,0,0,.7))}
+/* Beside a title logo (views.js osdTitle): the episode's name and the chips centred on the logo, not on its bottom edge. */
+.osd-top.with-logo{align-items:center}
+.osd-top.with-logo .osd-logo{margin-bottom:0}
+.osd-top.with-logo .osd-fx{align-self:center}
 .osd-group{font-size:24px;color:var(--muted)}
 .osd-prog{margin-top:10px;position:relative}
 /* Seek previews (seekprev.js): the movie at the time being sought, over the bar */
@@ -581,6 +585,10 @@ body.dimpast .gp.past{color:var(--dim)}
 .search-voice{margin:-12px 0 18px 4px;color:var(--muted);font-size:20px}   /* the mic hint under Search's box */
 .search-list{flex:1}
 .search-input{margin-bottom:16px}
+/* Search settings: the same box at the top of its results. */
+.opt.find-box,.opt.find-box.focus{padding:0 0 12px;background:none;box-shadow:none}
+.find-box .search-input{flex:1;min-width:0;margin:0}
+.find-box.focus .search-input{border-color:var(--accent)}
 .search-chips{display:flex;flex-wrap:wrap;margin-bottom:18px}
 .schip{font-size:24px;padding:8px 20px;border-radius:999px;background:var(--panel);color:var(--muted);border:2px solid var(--line);margin-right:12px}
 .schip.on{color:var(--text);border-color:var(--accent-text)}
@@ -1419,6 +1427,8 @@ body.focus-ring .plex-ring{box-shadow:0 0 0 4px #fff}
 .ab-words{display:flex;flex-direction:column;justify-content:center;min-width:0}
 .ab-label{font-size:27px;font-weight:700;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ab-sub{font-size:19px;font-weight:500;line-height:1.25;opacity:.72;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* The big Play button's running time: 1:52, then the total minutes smaller beside it. */
+.ab-small{font-size:15px;margin-left:10px;opacity:.85}
 .ab-bar{position:absolute;left:0;right:0;bottom:0;height:7px;background:rgba(0,0,0,.14)}
 .ab-bar i{display:block;height:100%;background:var(--accent)}
 .ab-ic{width:104px;display:flex;flex-direction:column;align-items:center;padding-top:2px}
@@ -2787,3 +2797,8 @@ body.pal-light .welcome-note,body.pal-light .set-body .opt.k-status{background:r
 .ar-play{font-size:20px;line-height:1.45;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ar-play b{display:inline-block;min-width:58px;font-weight:800}
 .ar-when{color:var(--muted);margin-right:12px}
+/* Behind channel logos (Settings > Appearance, discussion #248): a plate behind each logo, so a black logo shows on a
+   dark theme and a white one on a light theme.  The padding sits inside the logo's box, so rows keep their sizes. */
+body.lp-grey .row .logo,body.lp-grey .gch .logo,body.lp-grey .osd-chlogo,body.lp-grey .zap-sides .zs-logo img,body.lp-grey .rg-logo img,body.lp-grey .ps-logo img{box-sizing:border-box;padding:4px 6px;border-radius:8px;background:rgba(128,135,148,.62)}
+body.lp-light .row .logo,body.lp-light .gch .logo,body.lp-light .osd-chlogo,body.lp-light .zap-sides .zs-logo img,body.lp-light .rg-logo img,body.lp-light .ps-logo img{box-sizing:border-box;padding:4px 6px;border-radius:8px;background:rgba(236,239,244,.92)}
+body.lp-dark .row .logo,body.lp-dark .gch .logo,body.lp-dark .osd-chlogo,body.lp-dark .zap-sides .zs-logo img,body.lp-dark .rg-logo img,body.lp-dark .ps-logo img{box-sizing:border-box;padding:4px 6px;border-radius:8px;background:rgba(18,20,26,.85)}

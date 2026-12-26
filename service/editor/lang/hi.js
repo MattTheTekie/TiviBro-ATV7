@@ -172,7 +172,6 @@ I18n.add('hi', {
   "API key": "API की",
   "API key or Read Access Token": "API की या रीड एक्सेस टोकन",
   "About and licenses": "जानकारी और लाइसेंस",
-  "Accept": "स्वीकारें",
   "Add": "जोड़ें",
   "Add Google Drive": "Google Drive जोड़ें",
   "Add TMDB API token": "TMDB API टोकन जोड़ें",
@@ -2579,5 +2578,9 @@ I18n.add('hi', {
   "Where it's there already, set it up the same as here": "जहां यह पहले से मौजूद है, वहां इसे यहां जैसा ही सेट करें",
   "copied": "कॉपी हो गया",
   "deleted": "हटा दिया गया",
-  "didn't answer": "जवाब नहीं दिया"
+  "didn't answer": "जवाब नहीं दिया",
+  "Couldn't pair with the TV": "TV से पेयर नहीं हो सका",
+  "That game isn't on the TV's Sports any more.  Pull to refresh.": "वह गेम अब TV के स्पोर्ट्स में नहीं है।  रीफ़्रेश करने के लिए नीचे खींचें।",
+  "Unknown My media request": "मेरा मीडिया का अज्ञात अनुरोध",
+  "To open TiviBro from the phone, allow Display over other apps for TiviBro in the box's settings.": "फ़ोन से TiviBro खोलने के लिए, बॉक्स की सेटिंग में TiviBro के लिए \"दूसरे ऐप्लिकेशन के ऊपर दिखाएं\" की अनुमति दें।"
 });

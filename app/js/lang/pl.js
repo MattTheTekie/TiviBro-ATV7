@@ -5888,5 +5888,17 @@ I18n.add('pl', {
   "This playlist with its login, groups, favorites, hidden channels, names and clean-up rules, to the TVs and boxes paired with your phone.": "Ta playlista wraz z loginem, grupami, ulubionymi, ukrytymi kanałami, nazwami i regułami porządkowania, na telewizory i dekodery sparowane z telefonem.",
   "This playlist's file couldn't be read.": "Nie udało się odczytać pliku tej playlisty.",
   "Unknown request.": "Nieznane żądanie.",
-  "Update the TiviBro phone app for this.": "Zaktualizuj w tym celu aplikację TiviBro na telefonie."
+  "Update the TiviBro phone app for this.": "Zaktualizuj w tym celu aplikację TiviBro na telefonie.",
+  "A plate behind every channel logo, so a black logo shows on a dark theme and a white logo on a light one.  Grey keeps both black and white logos readable; light or dark suits logos that are mostly one or the other.": "Podkład za każdym logo kanału, dzięki któremu czarne logo widać w ciemnym motywie, a białe w jasnym.  Szary sprawia, że czarne i białe logo są czytelne; jasny lub ciemny pasuje do logo, które są głównie jednego rodzaju.",
+  "Behind channel logos": "Za logo kanałów",
+  "Dark plate": "Ciemny podkład",
+  "Grey plate": "Szary podkład",
+  "Light plate": "Jasny podkład",
+  "Nothing": "Brak",
+  "The provider didn't send catch-up for that time.  Back to live.": "Dostawca nie przesłał catch-up dla tej pory.  Wracam do transmisji na żywo.",
+  "This channel's catch-up didn't answer a moment ago": "Catch-up tego kanału przed chwilą nie odpowiedział",
+  "Put back and restart": "Przywróć i uruchom ponownie",
+  "Not on your channels": "Brak w twoich kanałach",
+  "Today's sports, with scores from ESPN and the Alpine skiing schedule from FIS.  See which of your channels show them.  Blue (or Hold OK on a game) picks the leagues.": "Dzisiejszy sport, z wynikami z ESPN i terminarzem narciarstwa alpejskiego z FIS.  Zobacz, które z twoich kanałów je pokazują.  Niebieski (lub przytrzymaj OK na meczu) wybiera ligi.",
+  "Which leagues Sports shows, and the order of its rows.  On Sports itself: Blue, or Hold OK on a game.": "Które ligi pokazuje Sport i w jakiej kolejności są wiersze.  W samym Sporcie: Niebieski lub przytrzymaj OK na meczu."
 });

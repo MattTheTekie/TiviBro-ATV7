@@ -4,11 +4,37 @@
 
 <!-- Start each headline with where it applies: [All], [LG webOS], [Android TV], [Phone app] or [Website].  The release notes group by it. -->
 
-## 0.6.0 (alpha 378, 2026-12-25)
+## 0.6.0 (alpha 381, 2026-12-26)
 
 Pre-release: expect rough edges, and keep a backup before installing.
 
-### New in alpha 378
+### New in alpha 381
+
+- **[All] A show's name beside its title logo lines up**: on a Plex or Jellyfin episode with a title logo, the episode's name and the chips beside it sat low and to the side; they're now centred on the logo.
+- **[Android TV] Sports on a remote without colour buttons**: **Hold OK** on a game now also offers **Follow a team** and **Rows and leagues**, and **Settings > Sports** has **Rows and leagues** too.
+- **[All] Search settings shows results as you type**: press **Yellow** in Settings and matching settings are listed under the box from the second letter, no OK needed.  **Down** goes to them.  Letters without marks find words with them ("aani" finds "ääni").
+- **[All] Search settings works in Arabic and Hindi**: a word in either used to find nothing, on the TV and from the phone.
+- **[Phone app] Update checks and downloads work in every language**: on a phone set to Finnish and several other languages, the app always said it couldn't reach GitHub.
+- **[All] Scanning the TV's pairing code finds the TV more often**: a TV on more than one network could put the wrong address in its code, and the scan then did nothing.  The phone now looks for the TV when that address doesn't answer, and says what went wrong if it can't pair.
+- **[Android TV] The phone app shows a sleeping box as off**: it said On and TiviBro open while the box was asleep.  **Turn on** in the phone app now wakes it.
+- **[Android TV] The phone app knows when TiviBro on the box is behind another app**: it said TiviBro was open whatever was on screen.  **Open TiviBro on the TV** now brings it back, with **Display over other apps** allowed for TiviBro in the box's settings.
+- **[Phone app] No Turn off button for an Android TV box**: Android doesn't let an app turn a box off, so the button only gave an error.
+- **[Phone app] A ski race that's over no longer keeps its Watch and Remind buttons**: with the phone app in any language but English, a race gone from the TV's Sports still looked like one to watch.
+
+### In alpha 380
+
+- **[All] More European football in Sports**: the Eredivisie, Primeira Liga and Süper Lig join the leagues (scores, game pages, the pitch drawing and channels from your guide).  On a TV in Dutch, Portuguese or Turkish that league shows first, and elsewhere in Europe Sports starts with the Champions League and the Premier League instead of the US leagues.  **Blue** in Sports shows or hides any league.
+- **[All] Settings saved before going back can be deleted**: in **Settings > System**, pick one to put it back or delete it.
+- **[All] Running time in hours and minutes on the big Play button**: Plex, Jellyfin and My media title pages show 1:52 with the total minutes smaller beside it, and Resume shows the time left the same way.
+
+### In alpha 379
+
+- **[All] Tvheadend channels that kept saying the server didn't answer**: changing channel, or a try given up while Tvheadend was still tuning, left that request open on the server for 20 s, holding a tuner, so the next try found none free.  TiviBro now lets go of it at once.
+- **[All] A plate behind channel logos**: **Settings > Appearance > Behind channel logos** puts a grey, light or dark plate behind every logo, so a black logo shows on a dark theme and a white one on a light theme.
+- **[All] Catch-up the provider won't send goes back to live**: ◀ on a live channel whose provider answers nothing for that time now returns to live and says so, instead of an error saying the channel isn't sent, and ◀ again on that channel stays live for a few minutes.
+- **[All] Dialogue boost leaves protected channels alone**: a channel with DRM or a ClearKey key plays as it is with dialogue boost on, instead of moving to the audio converter, which can't read it, and stopping.
+
+### In alpha 378
 
 - **[Phone app] Copy a playlist to your other TVs and boxes**, with everything you did to it: its login, groups, favorites, hidden channels, names, clean-up rules and guide matches.  On the playlist's page: **Copy to another TV or box…**.
 - **[Phone app] Change a login on every device at once**: a playlist's **Connection** lists your other devices with the same playlist under **Also change it on**.

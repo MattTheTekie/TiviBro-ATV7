@@ -172,7 +172,6 @@ I18n.add('ar', {
   "API key": "مفتاح API",
   "API key or Read Access Token": "مفتاح API أو رمز وصول للقراءة",
   "About and licenses": "حول التطبيق والتراخيص",
-  "Accept": "قبول",
   "Add": "إضافة",
   "Add Google Drive": "إضافة Google Drive",
   "Add TMDB API token": "إضافة رمز TMDB API",
@@ -2579,5 +2578,9 @@ I18n.add('ar', {
   "Where it's there already, set it up the same as here": "إذا كان موجودًا هناك بالفعل، فاضبطه كما هو هنا",
   "copied": "تم النسخ",
   "deleted": "تم الحذف",
-  "didn't answer": "لم يردّ"
+  "didn't answer": "لم يردّ",
+  "Couldn't pair with the TV": "تعذّر الإقران مع التلفاز",
+  "That game isn't on the TV's Sports any more.  Pull to refresh.": "هذه المباراة لم تعد في رياضة على التلفزيون.  اسحب للتحديث.",
+  "Unknown My media request": "طلب غير معروف في وسائطي",
+  "To open TiviBro from the phone, allow Display over other apps for TiviBro in the box's settings.": "لفتح TiviBro من الهاتف، اسمح بـ «الظهور فوق التطبيقات الأخرى» لـ TiviBro في إعدادات الجهاز."
 });

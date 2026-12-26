@@ -28,7 +28,7 @@ var http = require('http');
 var dgram = require('dgram');
 var fs = require('fs');
 var path = require('path');
-var os = require('os');
+var lanips = require('./lanips.js');
 var crypto = require('crypto');
 
 var API = 1;
@@ -84,18 +84,13 @@ function openObj(box, key, dir, phoneId, nonce) {
   return JSON.parse(out.toString('utf8'));
 }
 
-function ips() {
-  var out = [], ifs = os.networkInterfaces();
-  Object.keys(ifs).forEach(function (n) {
-    (ifs[n] || []).forEach(function (a) { if ((a.family === 'IPv4' || a.family === 4) && !a.internal) out.push({ ip: a.address, mac: a.mac || '', ifname: n }); });
-  });
-  return out;
-}
+function ips() { return lanips.list(); }
 
 /* opts: dir (where companion.json lives), log, version,
    launch(params, cb(err)): open TiviBro,
    sysinfo(cb({ model, webos, name, wol, macs, bt, woble })): what the TV says about itself (best effort),
    app(): { open, visible }: is TiviBro running and on screen,
+   onScreen(): on screen for real, where TiviBro answers behind another app too (a box; app()'s visible when left out),
    editor(): the running web editor (editor.js instance) or null,
    volume(dir, cb(err, { level, muted })): the TV's own volume,
    blewake(request, cb(err, answer)): Wake on BLE registration (blewake.js), answered with TiviBro closed,
@@ -289,7 +284,7 @@ function create(opts) {
       bt: sys && sys.bt || undefined,
       woble: sys && sys.woble != null ? sys.woble : undefined,
       ips: a.map(function (x) { return x.ip; }), port: port,
-      tivibro: { open: !!app.open, visible: !!app.visible, editor: !!(ed && ed.status().running) },
+      tivibro: { open: !!app.open, visible: opts.onScreen ? !!opts.onScreen() : !!app.visible, editor: !!(ed && ed.status().running) },
       // The TV's power state (service.js): "Active" or "Screen Off" is on; anything else ("Active Standby") is off to the person.
       power: opts.power ? opts.power() || undefined : undefined,
       off: !!opts.powerOff,                     // the phone can turn the TV off (POST /v1/power)

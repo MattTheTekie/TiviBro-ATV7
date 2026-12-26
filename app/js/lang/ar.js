@@ -5876,5 +5876,17 @@ I18n.add('ar', {
   "This playlist with its login, groups, favorites, hidden channels, names and clean-up rules, to the TVs and boxes paired with your phone.": "قائمة التشغيل هذه مع بيانات الدخول والمجموعات والمفضلة والقنوات المخفية والأسماء وقواعد التنظيف، إلى التلفزيونات والأجهزة المقترنة بهاتفك.",
   "This playlist's file couldn't be read.": "تعذرت قراءة ملف قائمة التشغيل هذه.",
   "Unknown request.": "طلب غير معروف.",
-  "Update the TiviBro phone app for this.": "حدّث تطبيق TiviBro على الهاتف لاستخدام هذا."
+  "Update the TiviBro phone app for this.": "حدّث تطبيق TiviBro على الهاتف لاستخدام هذا.",
+  "A plate behind every channel logo, so a black logo shows on a dark theme and a white logo on a light one.  Grey keeps both black and white logos readable; light or dark suits logos that are mostly one or the other.": "خلفية توضع وراء كل شعار قناة، ليظهر الشعار الأسود على المظهر الداكن والشعار الأبيض على المظهر الفاتح.  الرمادي يُبقي الشعارات السوداء والبيضاء مقروءة؛ والفاتح أو الداكن يناسب الشعارات التي يغلب عليها لون واحد.",
+  "Behind channel logos": "خلف شعارات القنوات",
+  "Dark plate": "خلفية داكنة",
+  "Grey plate": "خلفية رمادية",
+  "Light plate": "خلفية فاتحة",
+  "Nothing": "بلا خلفية",
+  "The provider didn't send catch-up for that time.  Back to live.": "لم يرسل المزوّد إعادة المشاهدة لهذا الوقت.  العودة إلى البث المباشر.",
+  "This channel's catch-up didn't answer a moment ago": "لم تستجب إعادة المشاهدة لهذه القناة قبل لحظات",
+  "Put back and restart": "استعادة وإعادة التشغيل",
+  "Not on your channels": "غير موجود في قنواتك",
+  "Today's sports, with scores from ESPN and the Alpine skiing schedule from FIS.  See which of your channels show them.  Blue (or Hold OK on a game) picks the leagues.": "رياضة اليوم، مع النتائج من ESPN وجدول التزلج الألبي من FIS.  اعرف أي قنواتك تعرضها.  الزر Blue (أو اضغط مطولًا على OK عند مباراة) يختار الدوريات.",
+  "Which leagues Sports shows, and the order of its rows.  On Sports itself: Blue, or Hold OK on a game.": "الدوريات التي تعرضها رياضة، وترتيب صفوفها.  في رياضة نفسها: Blue، أو اضغط مطولًا على OK عند مباراة."
 });

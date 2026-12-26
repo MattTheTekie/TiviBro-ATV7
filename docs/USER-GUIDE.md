@@ -142,6 +142,8 @@ Turn it on in the set-up tour or in **Settings > Appearance > Logo library**:
 
 **Logo library style** picks **Cleaned up** (Worldwide TV Logos, the default, in white where a logo needs it on a dark screen), **Cleaned up, in colour** (the same logos in their own colours), **Matching set** (tv-logos) or **Original logos** (iptv-org); each falls back to the others.  With the row focused, the panel beside it shows a few of your channels in each style.  The guide and the channel lists change at once.  On a real 9,800-channel playlist it found logos for about 3,600 channels.
 
+**Logos that disappear into the background.**  A black logo on a dark theme, or a white one on a light theme: **Settings > Appearance > Behind channel logos** puts a plate behind every logo.  **Grey plate** keeps both black and white logos readable; **Light plate** and **Dark plate** suit lists whose logos are mostly one or the other.  For bigger logos in the guide, set **Settings > Guide > Guide row size** to **Biggest**.
+
 **A logo of your own.**  For a channel no project has a logo for, give it one yourself: in the web editor, **⋯ > Logo…** on the channel, or in the phone app, long press the channel > **Logo…**.  Paste a link to a picture, or choose a picture from your computer or phone (it's made small, at most 240 by 135, and kept with your channel edits and backups).  **Use the provider's** goes back to the playlist's own.  Your own logo wins over the playlist's, the guide's and the library's.
 
 ### The remote
@@ -221,7 +223,7 @@ The button hints on screen show only the buttons the remote has.  A remote TiviB
 
 - Recording and live pause use the box's storage, a USB drive or an SD card (**Settings > Recording and live pause**), or a network share, with no rooting.  **Drive** lists the Movies folder of each first: recordings there (in **TiviBro Recordings**) stay if TiviBro is removed, and Plex, Kodi or a file manager on the box can see them.  The other choice, TiviBro's own folder, is removed with the app.  Live pause always uses TiviBro's own folder.
 - A box that has gone to sleep wakes for a scheduled recording (two minutes before) and stays awake while it records, with the screen off.
-- **Open TiviBro when the box turns on** (Settings > Playback > The box's player) starts TiviBro at power-on.  Allow **Display over other apps** for TiviBro in the box's settings for it, and for reminders to bring TiviBro forward.
+- **Open TiviBro when the box turns on** (Settings > Playback > The box's player) starts TiviBro at power-on.  Allow **Display over other apps** for TiviBro in the box's settings for it, for reminders to bring TiviBro forward, and for **Open TiviBro on the TV** in the phone app when another app is on screen.
 - Updates: TiviBro looks for a new version each time it starts (and every 6 hours while open) and offers **Install and restart**; **Settings > System** does the same any time.  It installs the new version over the old one, with your settings kept.  The box asks once to let TiviBro install apps, and Android asks you to confirm each install.  Android closes TiviBro to install the new version; on Android 9 and older it opens again by itself, and on Android 10 and later only with **Display over other apps** on for TiviBro (the first update asks).  Turning on the install permission also closes TiviBro: the update carries on when you open it again.
 - Not on a box, as Android already does it: USB sound output, DTS Restore Plus and the rooted TV's Guide button setting.
 - The phone app finds and pairs with a box as it does with an LG TV (by the box's own name).  Turning the box on from the phone isn't there: a box wakes with the TV over HDMI.
@@ -896,7 +898,7 @@ The watchlist needs the guide to know what's on: with an XMLTV guide it sees eve
 
 **Blue** in the guide, or **Settings** in the menu.  The channel you're watching keeps playing in the top corner, with what's on beside it, and the settings sit below it at full width.  **Hold OK** (or click the picture) goes back to it in fullscreen (on a TV short of memory it stops for a channel list or guide reload, and it always stops for the set-up screen, the tour and the speed test).
 
-**Finding a setting.**  **Search settings** (the first row of the menu) or **Yellow** searches every setting, advanced ones too: type a word ("subtitle", "freeze", "clock", "DNS") and pick one to go straight to it.  Something not working?  **Settings > System > Fix a problem** lists the common problems in plain words (channels freeze, a channel won't play, no guide, no sound, subtitles, movies missing, TiviBro closed or is slow), what to try first, and the settings that matter, one press away.
+**Finding a setting.**  **Search settings** (the first row of the menu) or **Yellow** searches every setting, advanced ones too: start typing a word ("subtitle", "freeze", "clock", "DNS"), matching settings are listed as you type, and pick one to go straight to it.  Something not working?  **Settings > System > Fix a problem** lists the common problems in plain words (channels freeze, a channel won't play, no guide, no sound, subtitles, movies missing, TiviBro closed or is slow), what to try first, and the settings that matter, one press away.
 
 **Reading the rows.**  Each kind of row looks different, so they don't blend together:
 

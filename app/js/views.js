@@ -634,7 +634,7 @@ var Views = (function () {
     document.body.classList.toggle('guide1', Store.settings.guideLines === 1);
     var s = Store.settings, b = document.body.classList;
     document.body.className.split(/\s+/).forEach(function (c) { if (/^theme-/.test(c)) b.remove(c); });
-    ['ts-s', 'ts-l', 'ov-l', 'ov-h', 'now-color', 'now-off', 'gr-l', 'gr-xl', 'sub-yellow', 'sub-gold', 'sub-cyan', 'sub-green', 'sub-s', 'sub-l', 'sub-xl', 'sub-box', 'sub-solid'].forEach(function (c) { b.remove(c); });
+    ['ts-s', 'ts-l', 'ov-l', 'ov-h', 'now-color', 'now-off', 'gr-l', 'gr-xl', 'sub-yellow', 'sub-gold', 'sub-cyan', 'sub-green', 'sub-s', 'sub-l', 'sub-xl', 'sub-box', 'sub-solid', 'lp-grey', 'lp-light', 'lp-dark'].forEach(function (c) { b.remove(c); });
     // Subtitle look (discussion #19): colour, size and a box behind the lines, for subtitles TiviBro draws and the TV's own.
     if (/^(yellow|gold|cyan|green)$/.test(s.subColor)) b.add('sub-' + s.subColor);
     if (/^(s|l|xl)$/.test(s.subSize)) b.add('sub-' + s.subSize);
@@ -653,6 +653,8 @@ var Views = (function () {
     if (s.screenEdge === 'a' || s.screenEdge === 'b') he.add('edge-' + s.screenEdge);
     if (!pal && s.theme && s.theme !== 'dark') b.add('theme-' + s.theme);
     b.toggle('pal', !!pal);
+    // Behind channel logos (discussion #248): a grey, light or dark plate behind each logo (app.css lp-*).
+    if (/^(grey|light|dark)$/.test(s.logoPlate)) b.add('lp-' + s.logoPlate);
     /* Your own mix (a background and an accent, no theme): its greys and the accent as text kept readable the same
        way as a theme's (legiblePal), from the colours its background gives the page. */
     var bs = document.body.style;
@@ -1824,12 +1826,14 @@ var Views = (function () {
   /* The title over the timeline: its title logo (Plex's clear logo) when it has one, else its name.  The picture is
      put in once, not on every refresh of the bar. */
   function osdTitle(m) {
-    var nm = $('osdName');
+    var nm = $('osdName'), top = nm.parentNode;
+    // A logo is taller than a line of text: the episode's name and the chips beside it sit at its middle (app.css).
+    if (top) top.classList.toggle('with-logo', !!m.logo);
     if (!m.logo) { nm._logo = ''; nm.textContent = m.title; return; }
     if (nm._logo === m.logo) return;
     nm._logo = m.logo; nm.textContent = '';
     var im = U.el('img', 'osd-logo'); im.alt = m.title || '';
-    im.onerror = function () { nm.textContent = m.title; };
+    im.onerror = function () { nm.textContent = m.title; if (top) top.classList.remove('with-logo'); };
     im.src = m.logo; nm.appendChild(im);
   }
   /* Subtitles stay above the player's panel: while it shows, --sub-osd is its height, and the subtitles (text and
@@ -1944,7 +1948,7 @@ var Views = (function () {
      buttons.  ch: the channel it's about when not the one playing. */
   function osd(show, ch) {
     if (!full) return;
-    if (mode !== 'vod') $('osdName')._logo = '';   // a channel's name goes there instead
+    if (mode !== 'vod') { $('osdName')._logo = ''; $('osdName').parentNode.classList.remove('with-logo'); }   // a channel's name goes there instead
     if (mode !== 'vod' && typeof SeekPrev !== 'undefined') SeekPrev.hide();
     var o = $('osd'), poster = $('osdPoster');
     o.classList.toggle('vod', mode === 'vod' || mode === 'catchup');
@@ -2687,9 +2691,21 @@ var Views = (function () {
     cu = null; mode = 'live';
     if (c) startChannel(c, !full, function () { osd(true); });
   }
+  /* Catch-up the provider wouldn't send (issue #539: ◀ on a live channel asked for its archive, every time came back
+     404, and the error said the channel itself wasn't sent): back to live, saying so, and ◀ on that channel stays
+     live for a few minutes instead of asking again. */
+  var cuNo = {}, CU_NO_MS = 5 * 60e3;
+  function cuFailed() {
+    var c = cu.c;
+    cuNo[c.k] = Date.now();
+    Log.warn('catchup', L.name(c) + ': the provider sent nothing for that time; back to live');
+    U.toast(T('The provider didn\'t send catch-up for that time.  Back to live.'), 6000);
+    backToLive();
+  }
   function rewindLive() {
     if (lwSeek(-Store.settings.skip)) return;
     if (Player.tshift) { U.toast(T('Nothing kept to go back to yet')); return; }
+    if (playing && Date.now() - (cuNo[playing.k] || 0) < CU_NO_MS) { U.toast(T('This channel\'s catch-up didn\'t answer a moment ago')); return; }
     var nn = Epg.nowNext(playing);
     var p = nn && nn.now ? nn.now : { s: Date.now() - 3600e3, e: Date.now() + 3600e3, t: L.name(playing) };
     var off = Math.max(0, (Date.now() - p.s) / 1000 - Store.settings.skip);
@@ -2948,6 +2964,7 @@ var Views = (function () {
     if (msg) msg = T(msg);
     spinText.textContent = s === 'loading' ? (msg || (mode === 'vod' ? T('Loading') : T('Tuning'))) : (msg || T('Buffering'));
     spinPlain = s === 'buffering' && (!msg || msg === T('Buffering'));
+    if (s === 'error' && mode === 'catchup' && cu) { cuFailed(); return; }
     verr.classList.toggle('hidden', s !== 'error');
     if (s === 'error') errorShown(msg);
     if (s === 'ended' && mode === 'vod') endVod();
@@ -4484,7 +4501,7 @@ var Views = (function () {
     favToast: favToast, pipUpdate: pipUpdate, pipStop: pipStop, pipNap: pipNap, pipWake: pipWake, pipFull: pipFull, pipRestart: pipRestart, get pipOn() { return pipOn(); },
     textScale: textScale, guideRowSize: guideRowSize,
     init: init, reload: reload, switchTab: switchTab, setZone: setZone, resume: resume, refreshLists: refreshLists,
-    closeNav: closeNav, chanMenu: chanMenu, incognitoMark: incognitoMark, _idleWatch: idleWatch, startChannel: startChannel, openStrip: openStrip, closeStrip: closeStrip, get stripOpen() { return !!rs; }, soundChanged: soundChanged, goFull: goFull, playCatchup: playCatchup, refreshVodMeta:function(){if(mode==='vod')osd(true);}, playVod: playVod, subtitleTracks: subtitleTracks, showText: showText,
+    closeNav: closeNav, chanMenu: chanMenu, incognitoMark: incognitoMark, _idleWatch: idleWatch, _rewindLive: function () { rewindLive(); }, startChannel: startChannel, openStrip: openStrip, closeStrip: closeStrip, get stripOpen() { return !!rs; }, soundChanged: soundChanged, goFull: goFull, playCatchup: playCatchup, refreshVodMeta:function(){if(mode==='vod')osd(true);}, playVod: playVod, subtitleTracks: subtitleTracks, showText: showText,
     manageVisibility: manageVisibility, canManage: canManage, PALETTES: PALETTES, PALETTE_NAMES: PALETTE_NAMES, palette: palette, kindColours: kindColours, emptyFor: emptyFor, TAB_LABELS: TAB_LABELS, QP_BUTTONS: QP_BUTTONS, qpOrder: qpOrder, movieTrailer: movieTrailer, openReminder: openReminder, playChain: playChain, sameShowing: sameShowing, chainOthers: chainOthers, dueReminder: dueReminder, exitApp: exitApp, armExit: armExit, exitArmed: exitArmed, bankedBack: bankedBack, logoOf: logoOf, ownLogo: ownLogo, keepLogo: keepLogo, logoSrc: logoSrc, warmAround: warmAround, logosChanged: logosChanged, _keptBlob: function () { return keptBlob; }, get logoRev() { return logoRev; }, logoFailed: logoFailed, tabBar: tabBar, firstFilled: firstFilled, groupMenu: groupMenu, catchupList: catchupList, catchupAt: catchupAt, home: home, get mode() { return mode; }, applyLook: applyLook, buildTabs: buildTabs, placePreview: placePreview, stopAll: stopAll,
     filterChanged: filterChanged,
     get group() { return curGroup; }, set group(g) { curGroup = g; },

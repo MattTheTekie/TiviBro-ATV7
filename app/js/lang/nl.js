@@ -5888,5 +5888,17 @@ I18n.add('nl', {
   "This playlist with its login, groups, favorites, hidden channels, names and clean-up rules, to the TVs and boxes paired with your phone.": "Deze afspeellijst met login, groepen, favorieten, verborgen zenders, namen en opruimregels, naar de tv's en boxen die aan je telefoon zijn gekoppeld.",
   "This playlist's file couldn't be read.": "Het bestand van deze afspeellijst kon niet worden gelezen.",
   "Unknown request.": "Onbekend verzoek.",
-  "Update the TiviBro phone app for this.": "Werk hiervoor de TiviBro-app op je telefoon bij."
+  "Update the TiviBro phone app for this.": "Werk hiervoor de TiviBro-app op je telefoon bij.",
+  "A plate behind every channel logo, so a black logo shows on a dark theme and a white logo on a light one.  Grey keeps both black and white logos readable; light or dark suits logos that are mostly one or the other.": "Een plaatje achter elk zenderlogo, zodat een zwart logo zichtbaar is op een donker thema en een wit logo op een licht thema.  Grijs houdt zowel zwarte als witte logo's leesbaar; licht of donker past bij logo's die meestal het een of het ander zijn.",
+  "Behind channel logos": "Achter zenderlogo's",
+  "Dark plate": "Donker plaatje",
+  "Grey plate": "Grijs plaatje",
+  "Light plate": "Licht plaatje",
+  "Nothing": "Niets",
+  "The provider didn't send catch-up for that time.  Back to live.": "De aanbieder heeft voor dat tijdstip geen terugkijken gestuurd.  Terug naar live.",
+  "This channel's catch-up didn't answer a moment ago": "Terugkijken van deze zender reageerde net niet",
+  "Put back and restart": "Terugzetten en opnieuw starten",
+  "Not on your channels": "Niet bij jouw zenders",
+  "Today's sports, with scores from ESPN and the Alpine skiing schedule from FIS.  See which of your channels show them.  Blue (or Hold OK on a game) picks the leagues.": "De sport van vandaag, met scores van ESPN en het programma van het alpineskiën van de FIS.  Zie welke van je zenders ze uitzenden.  Met Blue (of OK ingedrukt houden op een wedstrijd) kies je de competities.",
+  "Which leagues Sports shows, and the order of its rows.  On Sports itself: Blue, or Hold OK on a game.": "Welke competities Sport toont, en de volgorde van de rijen.  Op Sport zelf: Blue, of OK ingedrukt houden op een wedstrijd."
 });

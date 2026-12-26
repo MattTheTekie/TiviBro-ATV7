@@ -124,7 +124,6 @@ I18n.add('fr', {
   "API key": "Clé API",
   "API key or Read Access Token": "Clé API ou jeton d'accès en lecture",
   "About and licenses": "À propos et licences",
-  "Accept": "Accepter",
   "Add": "Ajouter",
   "Add Google Drive": "Ajouter Google Drive",
   "Add TMDB API token": "Ajouter un jeton API TMDB",
@@ -2585,5 +2584,9 @@ I18n.add('fr', {
   "Where it's there already, set it up the same as here": "Là où c'est déjà présent, configurer comme ici",
   "copied": "copié",
   "deleted": "supprimé",
-  "didn't answer": "n'a pas répondu"
+  "didn't answer": "n'a pas répondu",
+  "Couldn't pair with the TV": "Impossible d'associer la TV",
+  "That game isn't on the TV's Sports any more.  Pull to refresh.": "Ce match n'est plus dans Sport sur la TV.  Tirez pour actualiser.",
+  "Unknown My media request": "Requête Mes médias inconnue",
+  "To open TiviBro from the phone, allow Display over other apps for TiviBro in the box's settings.": "Pour ouvrir TiviBro depuis le téléphone, autorisez « Afficher par-dessus d'autres applis » pour TiviBro dans les réglages du boîtier."
 });

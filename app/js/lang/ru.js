@@ -1180,11 +1180,9 @@ I18n.add('ru', {
   "GitHub Dark": "GitHub тёмная",
   "Ayu Dark": "Ayu тёмная",
   "Search settings": "Поиск в настройках",
-  "Type a word: buffer, subtitles, clock, DNS…": "Введите слово: буфер, субтитры, часы, DNS…",
   "{n} setting": "Найдено: {n}",
   "{n} settings": "Найдено: {n}",
   "No setting has that in its name or its note.": "Ни в одной настройке этого нет ни в названии, ни в описании.",
-  "A word from its name": "Слово из названия",
   "{x} is on {y} now": "{x} теперь на {y}",
   "{x} is no longer in the guide": "{x} больше нет в телегиде",
   "The channel lists {x} now.": "Сейчас на канале: {x}.",
@@ -5928,5 +5926,15 @@ I18n.add('ru', {
   "Unknown request.": "Неизвестный запрос.",
   "Update the TiviBro phone app for this.": "Для этого обновите приложение TiviBro на телефоне.",
   "This playlist is a file, and TiviBro's helper isn't running to send it.": "Этот плейлист это файл, а помощник TiviBro не запущен и не может его отправить.",
-  "This playlist is a file, and TiviBro's helper isn't running to take it.": "Этот плейлист это файл, а помощник TiviBro не запущен и не может его принять."
+  "This playlist is a file, and TiviBro's helper isn't running to take it.": "Этот плейлист это файл, а помощник TiviBro не запущен и не может его принять.",
+  "A plate behind every channel logo, so a black logo shows on a dark theme and a white logo on a light one.  Grey keeps both black and white logos readable; light or dark suits logos that are mostly one or the other.": "Подложка под каждым логотипом канала: чёрный логотип виден на тёмной теме, а белый на светлой.  На серой подложке читаются и чёрные, и белые логотипы; светлая или тёмная подходит, если логотипы в основном одного цвета.",
+  "Behind channel logos": "Подложка логотипов каналов",
+  "Dark plate": "Тёмная подложка",
+  "Grey plate": "Серая подложка",
+  "Light plate": "Светлая подложка",
+  "The provider didn't send catch-up for that time.  Back to live.": "Провайдер не прислал архив за это время.  Возвращаемся в эфир.",
+  "This channel's catch-up didn't answer a moment ago": "Архив этого канала только что не ответил",
+  "Not on your channels": "Нет в ваших каналах",
+  "Today's sports, with scores from ESPN and the Alpine skiing schedule from FIS.  See which of your channels show them.  Blue (or Hold OK on a game) picks the leagues.": "Спорт сегодня: счёт матчей с ESPN и расписание горных лыж от FIS.  Смотрите, на каких ваших каналах они идут.  Лиги выбираются кнопкой Blue (или удержанием OK на игре).",
+  "Which leagues Sports shows, and the order of its rows.  On Sports itself: Blue, or Hold OK on a game.": "Какие лиги показывает Спорт и в каком порядке идут его ряды.  В самом разделе «Спорт»: кнопка Blue или удержание OK на игре."
 });

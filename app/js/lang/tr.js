@@ -5888,5 +5888,17 @@ I18n.add('tr', {
   "This playlist with its login, groups, favorites, hidden channels, names and clean-up rules, to the TVs and boxes paired with your phone.": "Bu oynatma listesi; giriş bilgileri, grupları, favorileri, gizli kanalları, adları ve temizlik kurallarıyla birlikte telefonunuzla eşleşmiş TV'lere ve cihazlara gönderilir.",
   "This playlist's file couldn't be read.": "Bu oynatma listesinin dosyası okunamadı.",
   "Unknown request.": "Bilinmeyen istek.",
-  "Update the TiviBro phone app for this.": "Bunun için TiviBro telefon uygulamasını güncelleyin."
+  "Update the TiviBro phone app for this.": "Bunun için TiviBro telefon uygulamasını güncelleyin.",
+  "A plate behind every channel logo, so a black logo shows on a dark theme and a white logo on a light one.  Grey keeps both black and white logos readable; light or dark suits logos that are mostly one or the other.": "Her kanal logosunun arkasında bir zemin olur; böylece siyah logo koyu temada, beyaz logo açık temada görünür.  Gri zemin hem siyah hem beyaz logoları okunur tutar; açık veya koyu zemin ise çoğunlukla tek renk olan logolara uygundur.",
+  "Behind channel logos": "Kanal logolarının arkası",
+  "Dark plate": "Koyu zemin",
+  "Grey plate": "Gri zemin",
+  "Light plate": "Açık zemin",
+  "Nothing": "Hiçbiri",
+  "The provider didn't send catch-up for that time.  Back to live.": "Sağlayıcı o saat için geriye dönük izleme göndermedi.  Canlı yayına dönülüyor.",
+  "This channel's catch-up didn't answer a moment ago": "Bu kanalın geriye dönük izlemesi az önce yanıt vermedi",
+  "Put back and restart": "Geri yükle ve yeniden başlat",
+  "Not on your channels": "Kanallarınızda yok",
+  "Today's sports, with scores from ESPN and the Alpine skiing schedule from FIS.  See which of your channels show them.  Blue (or Hold OK on a game) picks the leagues.": "Bugünün sporları: skorlar ESPN'den, Alp disiplini kayak programı FIS'ten.  Hangi kanallarınızın bunları yayınladığını görün.  Ligleri Blue ile (veya bir maçta OK'e basılı tutarak) seçersiniz.",
+  "Which leagues Sports shows, and the order of its rows.  On Sports itself: Blue, or Hold OK on a game.": "Spor'da hangi liglerin gösterileceği ve satırların sırası.  Spor ekranında: Blue veya bir maçta OK'e basılı tutun."
 });

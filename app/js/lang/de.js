@@ -5890,5 +5890,17 @@ I18n.add('de', {
   "This playlist with its login, groups, favorites, hidden channels, names and clean-up rules, to the TVs and boxes paired with your phone.": "Diese Playlist mit Login, Gruppen, Favoriten, ausgeblendeten Sendern, Namen und Aufräumregeln auf die TVs und Boxen, die mit deinem Handy gekoppelt sind.",
   "This playlist's file couldn't be read.": "Die Datei dieser Playlist konnte nicht gelesen werden.",
   "Unknown request.": "Unbekannte Anfrage.",
-  "Update the TiviBro phone app for this.": "Aktualisiere dafür die TiviBro-Handy-App."
+  "Update the TiviBro phone app for this.": "Aktualisiere dafür die TiviBro-Handy-App.",
+  "A plate behind every channel logo, so a black logo shows on a dark theme and a white logo on a light one.  Grey keeps both black and white logos readable; light or dark suits logos that are mostly one or the other.": "Eine Fläche hinter jedem Senderlogo, damit ein schwarzes Logo auf einem dunklen Design und ein weißes Logo auf einem hellen zu sehen ist.  Grau hält schwarze und weiße Logos lesbar; Hell oder Dunkel passt zu Logos, die überwiegend das eine oder das andere sind.",
+  "Behind channel logos": "Hinter Senderlogos",
+  "Dark plate": "Dunkle Fläche",
+  "Grey plate": "Graue Fläche",
+  "Light plate": "Helle Fläche",
+  "Nothing": "Nichts",
+  "The provider didn't send catch-up for that time.  Back to live.": "Der Anbieter hat für diese Zeit kein Replay geschickt.  Zurück zu Live.",
+  "This channel's catch-up didn't answer a moment ago": "Das Replay dieses Senders hat vor einem Moment nicht geantwortet",
+  "Put back and restart": "Wiederherstellen und neu starten",
+  "Not on your channels": "Nicht auf deinen Sendern",
+  "Today's sports, with scores from ESPN and the Alpine skiing schedule from FIS.  See which of your channels show them.  Blue (or Hold OK on a game) picks the leagues.": "Der heutige Sport, mit Ergebnissen von ESPN und dem Zeitplan für Ski Alpin von der FIS.  Sieh, welche deiner Sender sie zeigen.  Mit Blue (oder OK gedrückt halten bei einem Spiel) wählst du die Ligen.",
+  "Which leagues Sports shows, and the order of its rows.  On Sports itself: Blue, or Hold OK on a game.": "Welche Ligen Sport zeigt und die Reihenfolge der Zeilen.  In Sport selbst: Blue oder OK gedrückt halten bei einem Spiel."
 });

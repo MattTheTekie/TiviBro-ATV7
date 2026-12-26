@@ -90,6 +90,8 @@ data class TvUi(
     val caps: NowState? = null,
     /** TiviBro there is on its first screen with no playlist yet: the home screen offers Set up. */
     val setup: Boolean = false,
+    /** The TV can be turned off from here.  Android lets no app turn a box off, so there is no Turn off for one. */
+    val canOff: Boolean = !tv.box,
 )
 
 /** A Dropbox sign-in for one TV: [stage] is waiting (the browser is open, [url]), exchanging, ready (pick a folder) or failed ([error]). */
@@ -101,8 +103,9 @@ private const val DROPBOX_WAIT_MS = 10 * 60_000L
     adapter (LG-USB-2-ETH0), a TV can take two minutes or more to join the network. */
 private const val WAKE_LONG_MS = 180_000L
 
-/** Pairing as it goes: [setup] when the TV just paired is still on its first screen (no playlist), so Set up opens next. */
-data class Pairing0(val busy: Boolean = false, val error: String? = null, val done: Tv? = null, val setup: Boolean = false)
+/** Pairing as it goes: [setup] when the TV just paired is still on its first screen (no playlist), so Set up opens next.
+    [scanned]: from the TV's QR code, with no screen of its own to show how it goes (CodeScreen does for a typed code). */
+data class Pairing0(val busy: Boolean = false, val error: String? = null, val done: Tv? = null, val setup: Boolean = false, val scanned: Boolean = false)
 
 /** Backups on the phone that can set up a new TV (SetupScreen.kt), by the TV they came from: [mine] when that is this
     same TV before (its own id, or a paired TV with the same name and model: a reinstall gets a new id). */
@@ -239,10 +242,11 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             val tb = info.optJSONObject("tivibro")
             val open = tb?.optBoolean("open") == true && tb.optBoolean("visible", true)
             val fresh = open && info.optBoolean("setup")
+            val canOff = info.optBoolean("off", !t.box)
             // What TiviBro has, for the shortcuts (one quick look, only while it is open).
             val caps = if (open) runCatching { TvClient(t, 4000).state(0, false) }.getOrNull()?.takeIf { it.open } else null
             // A failed look while it's open keeps what was known; not open keeps the tabs it has, but nothing as playing.
-            setUi(tv.id) { it.copy(power = Power.ON, standby = false, tivibroOpen = open, caps = caps ?: if (open) it.caps else it.caps?.copy(open = false), setup = fresh) }
+            setUi(tv.id) { it.copy(power = Power.ON, standby = false, canOff = canOff, tivibroOpen = open, caps = caps ?: if (open) it.caps else it.caps?.copy(open = false), setup = fresh) }
             plexPicsFor(tv.id, caps)
             // Not a TV still being set up: its weekly backup would hold nothing, and push a real one out.
             if (open && !fresh && backups.due(tv.id) && backingUp.add(tv.id)) viewModelScope.launch { try { runCatching { autoBackup(t) } } finally { backingUp.remove(tv.id) } }
@@ -404,6 +408,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 if (!bleStopped && now >= bleEnd) { ble?.stop(); bleStopped = true; log.add("Bluetooth wake sent for a minute; still looking for the TV on the network.") }
                 if (now >= nextWol) {
                     if (tv.wakeMacs().isNotEmpty()) withContext(Dispatchers.IO) { runCatching { Wol.wakeAll(tv.wakeMacs(), host) } }
+                    // A sleeping box answers, and wakes when asked to open TiviBro (Wake-on-LAN doesn't wake one).
+                    if (tv.box) withContext(Dispatchers.IO) { runCatching { TvClient((tv(id) ?: tv).copy(host = host, port = port), 1500).open() } }
                     nextWol = now + 3000
                 }
                 delay(1000)
@@ -417,12 +423,16 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 // The TV itself is up (LG's own service answers) while TiviBro's connection is still starting.  Not when
                 // TiviBro's helper answered: then its power state is what counts (LG's service answers in standby too).
                 if (!on && said == 0 && !tvUp && !wasStandby && withContext(Dispatchers.IO) { LgPorts.up(host) }) { tvUp = true; log.add("The TV is on; waiting for TiviBro's connection."); setUi(id) { it.copy(power = Power.STARTING) } }
-                if (!on && System.currentTimeMillis() >= nextFind && onLan(null)) {
+                // Not when it answered but is in standby: discovery is answered in standby too, and would count it as on.
+                if (!on && said != 1 && System.currentTimeMillis() >= nextFind && onLan(null)) {
                     nextFind = System.currentTimeMillis() + 10_000
                     val f = withContext(Dispatchers.IO) { runCatching { Discovery.find(1500) }.getOrDefault(emptyList()) }.firstOrNull { it.id == tv.id }
                     if (f != null) {
                         if (f.host != host || f.port != port) { log.add("Found the TV at a new address."); host = f.host; port = f.port; saveTv((tv(id) ?: tv).copy(host = host, port = port)) }
-                        on = true
+                        /* On only when its power state says so: discovery is answered in standby too (a box asleep at a new
+                           address).  In standby, the loop goes on waking it there. */
+                        said = withContext(Dispatchers.IO) { runCatching { if (TvClient((tv(id) ?: tv).copy(host = host, port = port)).info().optString("power", "").isStandby()) 1 else 2 }.getOrDefault(0) }
+                        on = said != 1
                     }
                 }
             }
@@ -1161,22 +1171,29 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         val l = PairLink.parse(text)
         if (l == null) { say(tr("That isn't a TiviBro pairing code.  On the TV: Settings, Phone app and web editor, Pair the TiviBro app.")); return }
         if (!PairLink.onHomeNetwork(l.host)) { say(tr("That pairing link points outside your home network, so it was ignored.  Pair from the TV's own code.")); return }
-        pair(l.host, l.port, l.code, l.id)
+        pairScanned(l)
     }
 
-    fun pair(host: String, port: Int, code: String, expectId: String?) = viewModelScope.launch {
-        _pair.value = Pairing0(busy = true)
+    /** Pair with the TV whose QR code was scanned, at the address in it or wherever that TV is found. */
+    fun pairScanned(l: PairLink) = pairAt(l.host, l.code, l.id, scanned = true) { Pairing.locate(l) { Discovery.find(2500) } }
+
+    fun pair(host: String, port: Int, code: String, expectId: String?) = pairAt(host, code, expectId, scanned = false) { host to port }
+
+    /* Pairing with the TV that [where] finds; how it goes is in [pairing]. */
+    private fun pairAt(host: String, code: String, expectId: String?, scanned: Boolean, where: () -> Pair<String, Int>) = viewModelScope.launch {
+        if (_pair.value.busy) return@launch
+        _pair.value = Pairing0(busy = true, scanned = scanned)
         try {
-            val (tv, fresh) = withContext(Dispatchers.IO) { Pairing.pairFull(host, port, code, phoneName, phoneModel, expectId) }
+            val (tv, fresh) = withContext(Dispatchers.IO) { val (h, p) = where(); Pairing.pairFull(h, p, code, phoneName, phoneModel, expectId) }
             store.upsert(tv)
             _tvs.update { l -> l.filterNot { it.tv.id == tv.id } + TvUi(tv, setup = fresh) }
             _pair.value = Pairing0(done = tv, setup = fresh)
             say(tr("Paired with {x}", "x" to tv.name))
             check(tv)
         } catch (e: TbException) {
-            _pair.value = Pairing0(error = e.message)
+            _pair.value = Pairing0(error = e.message ?: "", scanned = scanned)
         } catch (e: Exception) {
-            _pair.value = Pairing0(error = tr("Couldn't reach the TV at {x}.  Are the phone and the TV on the same network?", "x" to host))
+            _pair.value = Pairing0(error = tr("Couldn't reach the TV at {x}.  Are the phone and the TV on the same network?", "x" to host), scanned = scanned)
         }
     }
 }

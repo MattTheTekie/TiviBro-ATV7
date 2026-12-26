@@ -198,7 +198,6 @@ I18n.add('fi', {
   "API key": "API-avain",
   "API key or Read Access Token": "API-avain tai Read Access Token",
   "About and licenses": "Tietoja ja lisenssit",
-  "Accept": "Hyväksy",
   "Active": "Käytössä",
   "Add": "Lisää",
   "Add Google Drive": "Lisää Google Drive",
@@ -2553,5 +2552,9 @@ I18n.add('fi', {
   "Where it's there already, set it up the same as here": "Jos se on siellä jo, määritä se samoin kuin täällä",
   "copied": "kopioitu",
   "deleted": "poistettu",
-  "didn't answer": "ei vastannut"
+  "didn't answer": "ei vastannut",
+  "Couldn't pair with the TV": "Yhteyttä TV:hen ei saatu muodostettua",
+  "That game isn't on the TV's Sports any more.  Pull to refresh.": "Ottelu ei enää ole television Urheilu-näytössä.  Päivitä vetämällä alaspäin.",
+  "Unknown My media request": "Tuntematon Oman median pyyntö",
+  "To open TiviBro from the phone, allow Display over other apps for TiviBro in the box's settings.": "Jotta TiviBron voi avata puhelimesta, salli boksin asetuksissa TiviBron näkyä muiden sovellusten päällä."
 });

@@ -33,6 +33,8 @@ private const val KDF_ITER = 100_000
     English; TiviBro itself answers in the phone's language already, so any other text stays as it came. */
 internal fun helperSays(m: String): String {
     val open = "Could not open TiviBro on the TV: "; val refused = "The TV refused: "
+    if (m == open + "To open TiviBro from the phone, allow Display over other apps for TiviBro in the box's settings.")
+        return tr("To open TiviBro from the phone, allow Display over other apps for TiviBro in the box's settings.")
     if (m.startsWith(open)) return tr("Could not open TiviBro on the TV: {x}", "x" to m.removePrefix(open))
     if (m.startsWith(refused)) return tr("The TV refused: {x}", "x" to m.removePrefix(refused))
     Regex("^This TV already has (\\d+) phones\\.  Remove one in TiviBro on the TV first\\.$").find(m)?.let {
@@ -56,6 +58,15 @@ internal fun helperSays(m: String): String {
         else -> m
     }
 }
+
+/* What TiviBro itself says comes in the phone's language, so a message the app acts on is looked for in both: English
+   (an older TV, or the phone in English) and the phone's own, whose translation is the TV's word for word
+   (tests/unit/phone-says.test.js checks that it stays so). */
+/** The TV says the game asked for is no longer on its Sports screen. */
+internal fun saysGameGone(m: String?) = m == "That game isn't on the TV's Sports any more.  Pull to refresh." ||
+    m == tr("That game isn't on the TV's Sports any more.  Pull to refresh.")
+/** The TV's TiviBro is too old to know this My media request. */
+internal fun saysUnknownMedia(m: String?) = m != null && (m.contains("Unknown My media request") || m.contains(tr("Unknown My media request")))
 
 /** [details]: what the TV tried, from its log (Add a playlist that failed), already masked by the TV. */
 class TbException(message: String, val code: String = "", val unsigned: Boolean = false, val details: List<String> = emptyList()) : Exception(message)
@@ -103,8 +114,9 @@ data class Tv(
     /** What to wake: the main card first, then every other one the TV reported. */
     fun wakeMacs(): List<String> = (listOf(mac) + macs).filter { it.isNotBlank() }.map { it.lowercase() }.distinct()
 
-    /** Turn on can try something: Wake-on-LAN to a known card, or Bluetooth to a known TV address. */
-    fun canWake(): Boolean = wakeMacs().isNotEmpty() || bt.isNotBlank()
+    /** Turn on can try something: Wake-on-LAN to a known card, Bluetooth to a known TV address, or asking a box,
+     *  which still answers while it sleeps. */
+    fun canWake(): Boolean = box || wakeMacs().isNotEmpty() || bt.isNotBlank()
 
     override fun equals(other: Any?) = other is Tv && other.id == id && other.phoneId == phoneId && other.host == host && other.name == name
     override fun hashCode() = id.hashCode()
@@ -263,6 +275,15 @@ object Pairing {
         val j = r.json
         if (r.status != 200 || j == null || j.optString("app") != "TiviBro") throw TbException(tr("No TiviBro at {x}:{y}", "x" to host, "y" to port), "missing")
         return Hello(j.getString("id"), j.optString("name", "TV"), j.optString("version", ""), j.optBoolean("pairing"), j.optLong("now"), j.optInt("api", 1))
+    }
+
+    /** Where the TV of a scanned code answers: the address in the code, else wherever that same TV answers a search of
+     *  the network ([find]).  A TV with more than one network (screen sharing, a VPN) can put the wrong address in its
+     *  code, and the scan then failed while picking the same TV from the list worked. */
+    fun locate(l: PairLink, find: () -> List<Found>): Pair<String, Int> {
+        if (runCatching { hello(l.host, l.port).id == l.id }.getOrDefault(false)) return l.host to l.port
+        val f = runCatching(find).getOrDefault(emptyList()).firstOrNull { it.id == l.id }
+        return if (f != null) f.host to f.port else l.host to l.port
     }
 
     /** Pair with the code shown on the TV.  The code itself is never sent. */

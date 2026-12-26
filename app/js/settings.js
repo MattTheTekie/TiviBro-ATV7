@@ -2341,7 +2341,9 @@ var Settings = (function () {
     // The sports guides, from Guide > Public guide fill-in: more days of sports networks' and teams' games.
     out = out.concat(also('guide', ['Sports guides']));
     out.push(head('Sports screen'));
-    out.push(toggle('Sports in the menu', 'Today\'s sports, with scores from ESPN and the Alpine skiing schedule from FIS.  See which of your channels show them.  Blue picks the leagues.',
+    // The leagues and rows on Sports from here too, for a remote without the Blue button (issue #546).
+    if (typeof SportsHub !== 'undefined' && SportsHub.leagues) out.push(tvOnly(action('Rows and leagues', 'Which leagues Sports shows, and the order of its rows.  On Sports itself: Blue, or Hold OK on a game.', function () { SportsHub.leagues(); })));
+    out.push(toggle('Sports in the menu', 'Today\'s sports, with scores from ESPN and the Alpine skiing schedule from FIS.  See which of your channels show them.  Blue (or Hold OK on a game) picks the leagues.',
       function () { return s.sportsTab !== false; }, function (v) { s.sportsTab = v; Store.saveSettings(); Views.buildTabs(); paint(); }));
     return out;
   }
@@ -2442,7 +2444,7 @@ var Settings = (function () {
     out.push(toggle('Two-line channel names', 'Long names wrap instead of being cut off.', function () { return !!s.twoLineNames; }, function (v) { s.twoLineNames = v; Views.applyLook(); save(); }));
     out.push(toggle('Mark catch-up channels', 'Shows ↺ on channels and programmes you can replay.', function () { return s.showCatchupMark !== false; }, function (v) { s.showCatchupMark = v; save(); relist(); }));
     // Logos and numbers, from Appearance: the guide is where people look for them.
-    out = out.concat(also('look', ['Channel logos', 'Logo library', 'Logo library style', 'Show channel numbers']));
+    out = out.concat(also('look', ['Channel logos', 'Behind channel logos', 'Logo library', 'Logo library style', 'Show channel numbers']));
     out.push(head('Notices'));
     out = out.concat(also('notices', ['Guide loading notices']));
     return out;
@@ -2851,6 +2853,9 @@ var Settings = (function () {
     out.push(choice('Room at the screen\'s edges', 'For a TV that cuts off the edges of the picture: everything moves in a little, video too.  Better still, if the TV has it, set its picture size to Just Scan or Screen Fit.', ['', 'a', 'b'], ['None', 'A little', 'More'], function () { return s.screenEdge || ''; }, function (v) { s.screenEdge = v; Views.applyLook(); save(); }));
     out.push(choice('Panels over video', 'How see-through the info panel, quick menu and channel guide are in fullscreen.', ['l', 'm', 'h'], ['Solid', 'Normal', 'See-through'], function () { return s.overlay || 'm'; }, function (v) { s.overlay = v; Views.applyLook(); save(); }));
     out.push(choice('Channel logos', 'Which logo to use when both the playlist and the guide have one.', ['playlist', 'guide'], ['From the playlist', 'From the guide'], function () { return s.logoPref === 'guide' ? 'guide' : 'playlist'; }, function (v) { s.logoPref = v; save(); Views.logosChanged(); }));
+    // A plate behind each logo (discussion #248): a black logo on a dark theme, or a white one on a light theme, stays readable.
+    out.push(choice('Behind channel logos', 'A plate behind every channel logo, so a black logo shows on a dark theme and a white logo on a light one.  Grey keeps both black and white logos readable; light or dark suits logos that are mostly one or the other.',
+      ['off', 'grey', 'light', 'dark'], ['Nothing', 'Grey plate', 'Light plate', 'Dark plate'], function () { return /^(grey|light|dark)$/.test(s.logoPlate) ? s.logoPlate : 'off'; }, function (v) { s.logoPlate = v; Views.applyLook(); save(); }));
     out.push(choice('Logo library', 'Logos from three open projects, Worldwide TV Logos, tv-logos and iptv-org, matched to your channels by guide id, name and country.  Fill in missing logos only changes channels with no logo of their own (or one that doesn\'t load).  Use for every channel it knows gives them all the library\'s style.  TiviBro hosts no images: each logo loads from its project.',
       ['off', 'fill', 'all'], ['Off', 'Fill in missing logos', 'Use for every channel it knows'], function () { return s.logoLib || 'off'; },
       function (v) { s.logoLib = v; save(true); Views.logosChanged(); Logos.load(L.data).then(function () { Views.logosChanged(); build(); }); }));
@@ -3350,8 +3355,12 @@ var Settings = (function () {
     if (sv.length) {
       out.push(head('Settings saved before going back'));
       sv.forEach(function (x) {
+        // Put back, or delete it (D500: there was no way to clear one).
         out.push(action(T('From {v}', { v: x.from }), when(x.at) + '   ·   ' + T('saved before going back to {v}', { v: x.to }), function () {
-          UI.confirm(T('Put back the settings you had in {v}?', { v: x.from }), 'Put back and restart', function () { Update.restore(x).catch(function (e) { U.toast(e.message, 6000); }); });
+          UI.menu(T('From {v}', { v: x.from }), [
+            { label: 'Put back and restart', icon: 'history', action: function () { UI.confirm(T('Put back the settings you had in {v}?', { v: x.from }), 'Put back and restart', function () { Update.restore(x).catch(function (e) { U.toast(e.message, 6000); }); }); } },
+            { label: 'Delete', icon: 'trash', action: function () { Update.forget(x); U.toast(T('Deleted')); build(); } }
+          ]);
         }, function () { return T('Put back') + ' ›'; }));
       });
     }
@@ -3828,21 +3837,28 @@ var Settings = (function () {
     var G = parts[grp];
     if (!focusable(sel) || sel < G.start || sel >= G.end) sel = firstIn(grp);
     if (zone === 'nav') navSel = grp;
-    body.innerHTML = '';
-    scrollEl = U.el('div', 'set-scroll');
+    // Search settings drawn again with every letter: its box stays where it is (taken out, it would lose the focus
+    // and the TV would close its keyboard), and only the rows under it change.
+    if (finding() && findEl && scrollEl && scrollEl.parentNode === body && findEl.parentNode === scrollEl) {
+      while (scrollEl.lastChild !== findEl) scrollEl.removeChild(scrollEl.lastChild);
+    } else {
+      body.innerHTML = '';
+      scrollEl = U.el('div', 'set-scroll');
+      body.appendChild(scrollEl);
+    }
     scrollEl._y = 0;
     rowEls = [];
     items.forEach(function (it, i) {
       if (i < G.start || i >= G.end) return;
       rowEls[i] = drawRow(it, i);
     });
-    rowEls.forEach(function (e) { if (e) scrollEl.appendChild(e); });
-    body.appendChild(scrollEl);
+    rowEls.forEach(function (e) { if (e && e.parentNode !== scrollEl) scrollEl.appendChild(e); });
     paint();
   }
   // One row of the page, with its value, switch or ◀ ▶, and the mouse (Magic Remote) wired to it.
   function drawRow(it, i) {
     if (it.preview) return it.el;
+    if (it.find) return findBox();
     var k = kindOf(it), tone = k === 'action' && !it.go && !it.raw ? actionTone(it.label) : '';
     var d = U.el('div', 'opt k-' + k + (it.head ? ' head' : '') + (it.big ? ' big' : it.info ? ' dim' : '') + (it.attn ? ' attn' : '') + (it.cls ? ' ' + it.cls : '') + (tone ? ' tone-' + tone : ''));
     var l = U.el('div', 'ol', it.raw ? it.label : T(it.label));
@@ -3885,6 +3901,7 @@ var Settings = (function () {
     if (key !== navKey || !nav.firstChild) { navKey = key; navList(); }
     nav.classList.toggle('active', zone === 'nav');
     rows();
+    findFocus();
   }
   /* The list on the left: back (to the page before, or to the Settings home), the page's name, then its parts.
      navSel -1 is back. */
@@ -4164,13 +4181,14 @@ var Settings = (function () {
       else if (a === 'down') { if (navSel < -1) { navSel++; paint(); } else if (navSel < 0 && many) { openGroup(0); build(); } else if (navSel < 0) { zone = 'body'; paint(); } else if (navSel < parts.length - 1) { openGroup(navSel + 1); build(); } }
       else if (a === 'ok' && navSel === -1 && twoWays()) toAll();
       else if (a === 'ok' && navSel < 0) navBack();
-      else if (a === 'right' || a === 'ok') { zone = 'body'; paint(); if (sec < 0 && !findQ) askFind(); }      // pages of facts only scroll
+      else if (a === 'right' || a === 'ok') { zone = 'body'; paint(); }      // pages of facts only scroll
       else if (a === 'left' || a === 'back') navBack();
       else if (a === 'green') Views.switchTab('live');
       else if (a === 'yellow' || a === 'search') openFind();
       return true;
     }
     if (a === 'yellow' || a === 'search') { openFind(); return true; }
+    if (finding() && sel === 0 && findKeys(a)) return true;
     var it = items[sel];
     if (a === 'up' || a === 'down') {
       var d = a === 'up' ? -1 : 1, i = sel + d, G = parts[grp];
@@ -4191,14 +4209,16 @@ var Settings = (function () {
   }
 
   /* ---------- Search settings (discussion #60) ----------
-     Yellow anywhere in Settings: type a word, and every setting whose name or note has it is listed with
-     where it lives; OK on one goes there, focused.  Every section and the pages in them are looked
+     Yellow anywhere in Settings: a box to type in, and under it, as you type, every setting whose name or note
+     has the words, with where it lives; OK on one goes there, focused.  Every section and the pages in them are looked
      through (what the phone app sees too), in your language and in English.  Long lists of your own
      things (groups, reminders, sources) are left out: they're not settings. */
-  var findQ = '', findIx = null, findAt = 0;
-  // Every Settings row as a list to search (Settings > Find a setting), with the path to each, kept for a minute.
+  var findQ = '', findIx = null, findAt = 0, findLang = '', findEl = null, findT = 0, FIND_MIN = 2;
+  // Every Settings row as a list to search (Settings > Find a setting), with the path to each, kept for a minute (or until the
+  // language changes: the names are kept in it).
   function findIndex() {
-    if (findIx && Date.now() - findAt < 60000) return findIx;
+    if (findIx && findLang === I18n.lang() && Date.now() - findAt < 60000) return findIx;
+    findLang = I18n.lang();
     var out = [];
     function walk(secId, list, chain, trail, depth) {
       list = (list || []).filter(Boolean);
@@ -4217,17 +4237,32 @@ var Settings = (function () {
     findIx = out; findAt = Date.now();
     return out;
   }
-  function norm1(t) { return ' ' + String(t || '').toLowerCase().replace(/[^0-9a-z\u00c0-\u024f\u0400-\u04ff]+/g, ' ').trim() + ' '; }
-  // Settings > Find a setting: rows that match the words typed, each a way to its page, shortest first.
+  /* Words to compare, a space around each: small letters without their marks, so "aani" finds "Ääni" on a
+     keyboard without the letter.  The letters that aren't a letter with a mark are swapped (ł, ı,
+     đ, ß), Arabic's forms of one letter are made one, and Hindi's vowel signs are left out. */
+  var FOLD = { '\u0142': 'l', '\u0131': 'i', '\u0111': 'd', '\u00df': 'ss', '\u00f8': 'o', '\u00e6': 'ae', '\u0153': 'oe', '\u0629': '\u0647', '\u0649': '\u064a' };
+  function norm1(t) {
+    return ' ' + String(t || '').toLowerCase().normalize('NFD')
+      .replace(/[\u0300-\u036f\u0621\u0640\u064b-\u065f\u0670\u0900-\u0903\u093a-\u094f]/g, '')
+      .replace(/[\u0142\u0131\u0111\u00df\u00f8\u00e6\u0153\u0629\u0649]/g, function (c) { return FOLD[c]; })
+      .replace(/[^0-9a-z\u00c0-\u024f\u0400-\u04ff\u0620-\u06ff\u0904-\u097f]+/g, ' ').trim() + ' ';
+  }
+  /* Settings > Find a setting: the box, then the rows that match the words typed, each a way to its page.  Names
+     that start with them first, then a word in the name that does, then the words anywhere in a name, then in a note; the shortest way
+     to a setting first within each. */
   function findPage() {
-    var out = [action('Search for', findQ ? '' : 'Type a word: buffer, subtitles, clock, DNS…', askFind, function () { return findQ || '…'; })];
-    if (!findQ) return out;
+    var box = action('Search for', '', typeFind), out = [box];
+    box.find = true;
+    if (findQ.length < FIND_MIN) return out;
     var q = norm1(findQ).trim(), hits = [], seen = {};
     // The shortest way to each first (Guide before a playlist's own guide page).
     findIndex().slice().sort(function (a, b) { return a.trail.length - b.trail.length; }).forEach(function (r) {
-      var name = norm1(T(r.label)) + norm1(r.label), note = norm1(r.sub ? T(r.sub) : '') + norm1(r.sub), key = r.label + '|' + r.sub;
-      if (seen[key]) return;
-      var w = name.indexOf(q) >= 0 ? 0 : note.indexOf(q) >= 0 ? 1 : -1;
+      var key = r.label + '|' + r.sub;
+      if (!q || seen[key]) return;
+      // Kept on the row: this runs with every letter.
+      if (r.name == null) { r.name = norm1(T(r.label)) + norm1(r.label); r.note = norm1(r.sub ? T(r.sub) : '') + norm1(r.sub); }
+      // (Two spaces: where the English name starts, after the one in your language.)
+      var w = r.name.indexOf(' ' + q) === 0 || r.name.indexOf('  ' + q) >= 0 ? 0 : r.name.indexOf(' ' + q) >= 0 ? 1 : r.name.indexOf(q) >= 0 ? 2 : r.note.indexOf(q) >= 0 ? 3 : -1;
       if (w < 0) return;
       seen[key] = 1; hits.push({ r: r, w: w });
     });
@@ -4240,12 +4275,50 @@ var Settings = (function () {
     });
     return out;
   }
-  function askFind() {
-    UI.prompt('Search settings', findQ, function (v) { findQ = String(v || '').trim().slice(0, 60); sel = 0; build(); }, 'A word from its name');
+  // Search settings is the page on screen (not a page opened from it, and not the Settings home).
+  function finding() { return sec < 0 && !stack.length && !onHome; }
+  function onBox() { return typeof Platform !== 'undefined' && !!Platform.box; }
+  /* The box to type in, made once and kept: the results are looked up again a moment after the last letter. */
+  function findBox() {
+    if (!findEl) {
+      findEl = U.el('div', 'opt find-box');
+      var inp = findEl._in = U.el('input', 'search-input');
+      inp.type = 'text'; inp.spellcheck = false; inp.maxLength = 60;
+      inp.addEventListener('input', function () { clearTimeout(findT); findT = setTimeout(findNow, 120); });
+      findEl.addEventListener('click', function () { zone = 'body'; sel = 0; paint(); typeFind(); });
+      window.addEventListener('tivibro-keyboard-gone', function () { if (document.activeElement === inp) inp.blur(); });
+      findEl.appendChild(inp);
+    }
+    findEl._title = T('Search settings');
+    findEl._in.placeholder = T('Search: subtitles, buffer, clock…');
+    if (findEl._in.value.trim() !== findQ && !findT) findEl._in.value = findQ;
+    return findEl;
+  }
+  // What's typed, looked up now.
+  function findNow() {
+    clearTimeout(findT); findT = 0;
+    if (!finding()) return;
+    findQ = findEl._in.value.trim(); sel = 0; build();
+  }
+  /* The box has the TV's own focus while it's the focused row, so letters go into it; an Android box waits for OK
+     (typeFind), as the Search screen does.  Never while a menu or the tabs have the remote. */
+  function findFocus() {
+    if (!findEl) return;
+    var inp = findEl._in, on = finding() && zone === 'body' && sel === 0 && UI.getHandler() === keys && !UI.modalOpen;
+    if (!on) inp.blur(); else if (!onBox() && document.activeElement !== inp) inp.focus();
+  }
+  function typeFind() { findEl._in.focus(); if (onBox() && Platform.keyboard) Platform.keyboard(); }
+  /* The remote on the box: Down, or the keyboard's Enter, to the first result (letters typed a moment ago are
+     looked up first).  False for what the page itself answers. */
+  function findKeys(a) {
+    if (a !== 'down' && a !== 'submit' && a !== 'up') return false;
+    if (findT) findNow();
+    if (a !== 'up') for (var i = 1; i < items.length; i++) if (focusable(i)) { sel = i; break; }
+    paint();
+    return true;
   }
   function openFind() {
     findIx = null; stack = []; sec = -1; sel = 0; zone = 'body'; build();
-    askFind();
   }
   // To a setting found: its section, the pages above it, and the row itself focused.
   function goFound(r) {

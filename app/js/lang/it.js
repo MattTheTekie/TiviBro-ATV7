@@ -5888,5 +5888,17 @@ I18n.add('it', {
   "This playlist with its login, groups, favorites, hidden channels, names and clean-up rules, to the TVs and boxes paired with your phone.": "Questa playlist con il suo accesso, i gruppi, i preferiti, i canali nascosti, i nomi e le regole di pulizia, sulle TV e i box associati al tuo telefono.",
   "This playlist's file couldn't be read.": "Non è stato possibile leggere il file di questa playlist.",
   "Unknown request.": "Richiesta sconosciuta.",
-  "Update the TiviBro phone app for this.": "Per questo aggiorna l'app TiviBro sul telefono."
+  "Update the TiviBro phone app for this.": "Per questo aggiorna l'app TiviBro sul telefono.",
+  "A plate behind every channel logo, so a black logo shows on a dark theme and a white logo on a light one.  Grey keeps both black and white logos readable; light or dark suits logos that are mostly one or the other.": "Una base dietro ogni logo dei canali, così un logo nero si vede su un tema scuro e uno bianco su un tema chiaro.  Il grigio mantiene leggibili sia i loghi neri che quelli bianchi; chiara o scura va bene per i loghi quasi tutti di un solo tipo.",
+  "Behind channel logos": "Dietro i loghi dei canali",
+  "Dark plate": "Base scura",
+  "Grey plate": "Base grigia",
+  "Light plate": "Base chiara",
+  "Nothing": "Niente",
+  "The provider didn't send catch-up for that time.  Back to live.": "Il provider non ha inviato il catch-up per quell'orario.  Si torna alla diretta.",
+  "This channel's catch-up didn't answer a moment ago": "Il catch-up di questo canale non ha risposto poco fa",
+  "Put back and restart": "Ripristina e riavvia",
+  "Not on your channels": "Non nei tuoi canali",
+  "Today's sports, with scores from ESPN and the Alpine skiing schedule from FIS.  See which of your channels show them.  Blue (or Hold OK on a game) picks the leagues.": "Gli sport di oggi, con i risultati da ESPN e il calendario dello sci alpino dalla FIS.  Scopri quali dei tuoi canali li trasmettono.  Con Blue (o tenendo premuto OK su una partita) scegli i campionati.",
+  "Which leagues Sports shows, and the order of its rows.  On Sports itself: Blue, or Hold OK on a game.": "Quali campionati mostra Sport e l'ordine delle sue righe.  In Sport: Blue, oppure tieni premuto OK su una partita."
 });

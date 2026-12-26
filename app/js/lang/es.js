@@ -1168,11 +1168,9 @@ I18n.add('es', {
   "GitHub Dark": "GitHub oscuro",
   "Ayu Dark": "Ayu oscuro",
   "Search settings": "Buscar en la configuración",
-  "Type a word: buffer, subtitles, clock, DNS…": "Escribe una palabra: búfer, subtítulos, reloj, DNS…",
   "{n} setting": "{n} opción",
   "{n} settings": "{n} opciones",
   "No setting has that in its name or its note.": "Ninguna opción lo tiene en su nombre ni en su nota.",
-  "A word from its name": "Una palabra de su nombre",
   "{x} is on {y} now": "{x} está ahora en {y}",
   "{x} is no longer in the guide": "{x} ya no está en la guía",
   "The channel lists {x} now.": "El canal ahora muestra {x}.",
@@ -5925,5 +5923,15 @@ I18n.add('es', {
   "This playlist with its login, groups, favorites, hidden channels, names and clean-up rules, to the TVs and boxes paired with your phone.": "Esta lista de reproducción con su acceso, grupos, favoritos, canales ocultos, nombres y reglas de limpieza, a los televisores y equipos vinculados con tu teléfono.",
   "This playlist's file couldn't be read.": "No se pudo leer el archivo de esta lista de reproducción.",
   "Unknown request.": "Solicitud desconocida.",
-  "Update the TiviBro phone app for this.": "Para esto, actualiza la app de TiviBro en el teléfono."
+  "Update the TiviBro phone app for this.": "Para esto, actualiza la app de TiviBro en el teléfono.",
+  "A plate behind every channel logo, so a black logo shows on a dark theme and a white logo on a light one.  Grey keeps both black and white logos readable; light or dark suits logos that are mostly one or the other.": "Un fondo detrás de cada logo de canal, para que un logo negro se vea en un tema oscuro y uno blanco en un tema claro.  El gris mantiene legibles tanto los logos negros como los blancos; claro u oscuro va bien para logos que son casi siempre de un solo tipo.",
+  "Behind channel logos": "Detrás de los logos de canales",
+  "Dark plate": "Fondo oscuro",
+  "Grey plate": "Fondo gris",
+  "Light plate": "Fondo claro",
+  "The provider didn't send catch-up for that time.  Back to live.": "El proveedor no envió Catch-up para esa hora.  Volviendo a En vivo.",
+  "This channel's catch-up didn't answer a moment ago": "El Catch-up de este canal no respondió hace un momento",
+  "Not on your channels": "No está en tus canales",
+  "Today's sports, with scores from ESPN and the Alpine skiing schedule from FIS.  See which of your channels show them.  Blue (or Hold OK on a game) picks the leagues.": "Los deportes de hoy, con resultados de ESPN y el calendario de esquí alpino de la FIS.  Mira cuáles de tus canales los transmiten.  Azul (o mantén OK en un partido) elige las ligas.",
+  "Which leagues Sports shows, and the order of its rows.  On Sports itself: Blue, or Hold OK on a game.": "Qué ligas muestra Deportes y el orden de sus filas.  En Deportes: Azul, o mantén OK en un partido."
 });

@@ -5876,5 +5876,17 @@ I18n.add('hi', {
   "This playlist with its login, groups, favorites, hidden channels, names and clean-up rules, to the TVs and boxes paired with your phone.": "यह प्लेलिस्ट अपने लॉगिन, ग्रुप, पसंदीदा, छिपे हुए चैनल, नाम और क्लीन-अप नियमों के साथ, आपके फ़ोन से पेयर किए गए TV और बॉक्स पर।",
   "This playlist's file couldn't be read.": "इस प्लेलिस्ट की फ़ाइल पढ़ी नहीं जा सकी।",
   "Unknown request.": "अनजान अनुरोध।",
-  "Update the TiviBro phone app for this.": "इसके लिए TiviBro फ़ोन ऐप अपडेट करें।"
+  "Update the TiviBro phone app for this.": "इसके लिए TiviBro फ़ोन ऐप अपडेट करें।",
+  "A plate behind every channel logo, so a black logo shows on a dark theme and a white logo on a light one.  Grey keeps both black and white logos readable; light or dark suits logos that are mostly one or the other.": "हर चैनल लोगो के पीछे एक प्लेट, ताकि डार्क थीम में काला लोगो और लाइट थीम में सफ़ेद लोगो साफ़ दिखे।  ग्रे प्लेट में काले और सफ़ेद दोनों लोगो पढ़ने लायक रहते हैं; ज़्यादातर किसी एक रंग वाले लोगो के लिए लाइट या डार्क ठीक रहती है।",
+  "Behind channel logos": "चैनल लोगो के पीछे",
+  "Dark plate": "डार्क प्लेट",
+  "Grey plate": "ग्रे प्लेट",
+  "Light plate": "लाइट प्लेट",
+  "Nothing": "कुछ नहीं",
+  "The provider didn't send catch-up for that time.  Back to live.": "प्रोवाइडर ने उस समय का कैच-अप नहीं भेजा।  वापस लाइव पर।",
+  "This channel's catch-up didn't answer a moment ago": "इस चैनल के कैच-अप ने अभी कुछ देर पहले जवाब नहीं दिया",
+  "Put back and restart": "वापस लाएँ और फिर से शुरू करें",
+  "Not on your channels": "आपके चैनलों में नहीं है",
+  "Today's sports, with scores from ESPN and the Alpine skiing schedule from FIS.  See which of your channels show them.  Blue (or Hold OK on a game) picks the leagues.": "आज के स्पोर्ट्स, ESPN के स्कोर और FIS के अल्पाइन स्कीइंग शेड्यूल के साथ।  देखें कि आपके कौन से चैनल इन्हें दिखाते हैं।  Blue (या किसी गेम पर OK दबाकर रखें) से लीग चुनी जाती हैं।",
+  "Which leagues Sports shows, and the order of its rows.  On Sports itself: Blue, or Hold OK on a game.": "स्पोर्ट्स में कौन सी लीग दिखें और उनकी पंक्तियों का क्रम क्या हो।  स्पोर्ट्स में ही: Blue, या किसी गेम पर OK दबाकर रखें।"
 });
