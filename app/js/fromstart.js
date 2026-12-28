@@ -5,6 +5,7 @@
    When:   a live channel starts playing (player.js play calls tuned) and stays on for a few seconds, and what's on
            now is a movie: one the guide's movie details matched (movies.js Movies.of), or a sure one by its title,
            channel or length (Movies.strength 'strong').
+           And when the guide's focus rests on a movie on now (rest), and when a menu opens on one (items).
    Where:  Plex and Jellyfin (their own search, /hubs/search, every server picked), then the provider's movies
            (the lists loaded, and the helper's or the portal's search for the ones that aren't, vod.js findRemote).
            Taken by the movie's TMDB or TheTVDB id when both sides have it, else by name and year (a year apart is
@@ -43,12 +44,15 @@ var FromStart = (function () {
     return { t: s.replace(/[\s\-–|:]+$/, '').replace(/\s{2,}/g, ' ').trim(), y: y };
   }
 
-  /* Is cand the movie wanted?  want and cand: { t, y, ids: { tmdb, tvdb } }.  An id both have decides; else the
-     same name, and a year at most one apart when both know it. */
+  // The names the movie wanted goes by: its own, and the guide's when that is another (want.also).
+  function namesOf(want) { return want.also ? [want.t, want.also] : [want.t]; }
+  /* Is cand the movie wanted?  want: { t, also, y, ids: { tmdb, tvdb } }, cand: { t, y, ids }.  An id both have
+     decides; else one of its names, and a year at most one apart when both know it. */
   function sameMovie(want, cand) {
     var wi = want.ids || {}, ci = cand.ids || {}, k;
     for (k in wi) if (wi[k] && ci[k]) return String(wi[k]) === String(ci[k]);
-    if (!norm(want.t) || norm(want.t) !== norm(cand.t)) return false;
+    var cn = norm(cand.t);
+    if (!cn || !namesOf(want).some(function (t) { return norm(t) === cn; })) return false;
     return !want.y || !cand.y || Math.abs(want.y - cand.y) <= 1;
   }
   // A Plex or Jellyfin item's ids from its Guid list ("tmdb://1234", "tvdb://99").
@@ -66,7 +70,7 @@ var FromStart = (function () {
     return out;
   }
 
-  /* What's on now on this channel (or the programme p given), as a movie to look for, or null: { key, t, y, ids, p }. */
+  /* What's on now on this channel (or the programme p given), as a movie to look for, or null: { key, t, also, y, ids, p }. */
   function wantOf(c, now, p0) {
     if (!c || typeof Epg === 'undefined' || !Epg.nowNext || typeof Movies === 'undefined') return null;
     var nn = p0 ? null : Epg.nowNext(c), p = p0 || (nn && nn.now);
@@ -74,9 +78,13 @@ var FromStart = (function () {
     var m = Movies.of ? Movies.of(c, p) : null;
     if (!m && !(Movies.strength && Movies.strength(c, p) === 'strong')) return null;
     var ct = Movies.clean(p.t), ids = m ? guideIds(m.id) : {};
-    var t = (m && m.title) || ct.t, y = +((m && m.year) || ct.y || p.y) || 0;
+    /* Details in another language ("Kummisetä"): the title it was made under, else the guide's.  The guide's own is
+       looked for as well: servers and providers often list a foreign film under its English name ("La vita è bella"
+       is "Life Is Beautiful"). */
+    var known = m && (!m.l || m.l === 'en' ? m.title : norm(m.o) && m.o);
+    var t = known || ct.t, y = +((m && m.year) || ct.y || p.y) || 0;
     if (!t) return null;
-    return { key: norm(t) + '|' + y, t: t, y: y, ids: ids, p: p };
+    return { key: norm(t) + '|' + y, t: t, also: norm(ct.t) && norm(ct.t) !== norm(t) ? ct.t : '', y: y, ids: ids, p: p };
   }
 
   /* One media server's search (Plex or Jellyfin: K is plexkit's kit) for the movie: the first server, in the order
@@ -84,11 +92,12 @@ var FromStart = (function () {
   function onServers(K, w, src) {
     var acct = K && K.acct;
     if (!acct || !acct.added || !acct.added()) return Promise.resolve(null);
-    var servers = acct.chosen();
+    // Every server by one name, then every server by the other.
+    var servers = acct.chosen(), names = namesOf(w);
     function at(i) {
-      if (i >= servers.length) return Promise.resolve(null);
-      var s = servers[i];
-      return acct.call(s.id, '/hubs/search?query=' + encodeURIComponent(w.t) + '&limit=10&includeGuids=1').then(function (j) {
+      if (i >= servers.length * names.length) return Promise.resolve(null);
+      var s = servers[i % servers.length], name = names[Math.floor(i / servers.length)];
+      return acct.call(s.id, '/hubs/search?query=' + encodeURIComponent(name) + '&limit=10&includeGuids=1').then(function (j) {
         var hit = null, libs = acct.libs ? acct.libs(s.id) : null;
         ((j && j.MediaContainer && j.MediaContainer.Hub) || []).forEach(function (h) {
           (h.Metadata || []).forEach(function (m) {
@@ -163,10 +172,10 @@ var FromStart = (function () {
     });
     return me.ready;
   }
-  // The titles that may be the movie wanted, from the index: by its TMDB id and by its name, each once.
+  // The titles that may be the movie wanted, from the index: by its TMDB id and by its names, each once.
   function candidates(ix, w) {
     var seen = [], out = [];
-    [(w.ids && w.ids.tmdb && ix.ids[String(w.ids.tmdb)]) || [], ix.names[norm(w.t)] || []].forEach(function (l) {
+    [(w.ids && w.ids.tmdb && ix.ids[String(w.ids.tmdb)]) || []].concat(namesOf(w).map(function (t) { return ix.names[norm(t)] || []; })).forEach(function (l) {
       l.forEach(function (it) { if (seen.indexOf(it) < 0 && Vod.movieOk(it)) { seen.push(it); out.push({ it: it, kind: 'movie' }); } });
     });
     return out;
@@ -192,12 +201,14 @@ var FromStart = (function () {
     var local = Vod.movieItems ? index().then(function (ix) { return ix ? pick(candidates(ix, w)) : null; }) : Promise.resolve(pick(Vod.allItems()));
     return local.then(function (hit) {
       if (hit || quick || !Vod.findRemote) return hit;
-      return Vod.findRemote(w.t).then(pick, function () { return null; });
+      return namesOf(w).reduce(function (before, t) {
+        return before.then(function (h) { return h || Vod.findRemote(t).then(pick, function () { return null; }); });
+      }, Promise.resolve(null));
     });
   }
 
   /* Looks the movie up (once: kept KEEP, a miss MISS_KEEP), Plex, then Jellyfin, then the provider.
-     quick (the look ahead): the provider's lists loaded only, not its search; a quick miss is asked again in full.
+     quick (the guide's focus resting on it, rest): the provider's lists loaded only, not its search; a quick miss is asked again in full.
      Resolves to the hits: [{ src: 'plex' | 'jellyfin' | 'vod', … }]. */
   function lookUp(w, quick) {
     var now = Date.now(), k = found[w.key];
@@ -272,28 +283,24 @@ var FromStart = (function () {
       });
     }, WAIT);
   }
-  /* Looking ahead (a minute after start, then every 10 minutes): the movies on now (movies.js list) looked up two
-     at a time, so the menus have Watch from the start the first time they open.  Quick lookups only. */
-  var AHEAD_MS = 10 * 60000;
-  function ahead() {
-    setTimeout(ahead, AHEAD_MS);
-    if (!on() || typeof Movies === 'undefined' || !Movies.list) return;
-    var now = Date.now(), todo = [];
-    Movies.list().forEach(function (x) {
-      if (!(x.p.s <= now && x.p.e > now)) return;
-      var w = wantOf(x.c, now, x.p);
-      if (w && !found[w.key] && !asking[w.key] && !todo.some(function (y) { return y.key === w.key; })) todo.push(w);
-    });
-    // One at a time with a breath between, so a long list of movies on now never keeps the TV busy.
-    var at = 0;
-    function next() { if (at < todo.length) lookUp(todo[at++], true).then(later, later); }
-    function later() { setTimeout(next, 250); }
-    next();
+  /* The guide's focus resting on a movie on now (views.js drawDetail): looked up (quick: the lists loaded only) after
+     a second and a half there, so its menu has Watch from the start the first time it opens.  Only then and on a
+     channel that plays: a look-up for every movie on now every 10 minutes ran 20 at a time and closed 1 GB TVs
+     (issues #562, #571). */
+  var REST_MS = 1500, restTimer = null;
+  function rest(c, p) {
+    clearTimeout(restTimer);
+    if (!on() || !c || !p) return;
+    var now = Date.now();
+    if (!(p.s <= now && p.e > now)) return;
+    restTimer = setTimeout(function () {
+      var w = wantOf(c, Date.now(), p);
+      if (w && !found[w.key] && !asking[w.key]) lookUp(w, true);
+    }, REST_MS);
   }
-  setTimeout(ahead, 60000);
 
   // Another channel or a movie starts: an offer still showing goes.
   function left() { clearTimeout(timer); if (typeof U !== 'undefined' && U.toastHide) U.toastHide('fromstart'); }
 
-  return { tuned: tuned, left: left, items: items, lookUp: lookUp, _test: { qualityOf: qualityOf, copyWords: copyWords, onProvider: onProvider, guideIds: guideIds, ahead: ahead, titleOf: titleOf, sameMovie: sameMovie, norm: norm, wantOf: wantOf, idsOf: idsOf, found: found, offered: offered } };
+  return { tuned: tuned, left: left, items: items, lookUp: lookUp, rest: rest, _test: { qualityOf: qualityOf, copyWords: copyWords, onProvider: onProvider, guideIds: guideIds, titleOf: titleOf, sameMovie: sameMovie, norm: norm, wantOf: wantOf, idsOf: idsOf, found: found, offered: offered } };
 })();

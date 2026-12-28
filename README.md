@@ -1213,9 +1213,12 @@ Everyone who has helped build TiviBro with code, ideas or bug reports.  This lis
   <a href="https://github.com/andrehfel" title="andrehfel: 1 idea or bug report"><img src="https://avatars.githubusercontent.com/u/183756142?v=4&amp;s=96" width="48" height="48" alt="andrehfel"></a>
   <a href="https://github.com/bamodjak" title="bamodjak: 1 idea or bug report"><img src="https://avatars.githubusercontent.com/u/60649401?v=4&amp;s=96" width="48" height="48" alt="bamodjak"></a>
   <a href="https://github.com/bl4xor" title="bl4xor: 1 idea or bug report"><img src="https://avatars.githubusercontent.com/u/123498914?v=4&amp;s=96" width="48" height="48" alt="bl4xor"></a>
+  <a href="https://github.com/cmax24" title="cmax24: 1 idea or bug report"><img src="https://avatars.githubusercontent.com/u/190042341?v=4&amp;s=96" width="48" height="48" alt="cmax24"></a>
   <a href="https://github.com/doubleraz" title="doubleraz: 1 idea or bug report"><img src="https://avatars.githubusercontent.com/u/260060622?v=4&amp;s=96" width="48" height="48" alt="doubleraz"></a>
+  <a href="https://github.com/lbschenkel" title="lbschenkel: 1 idea or bug report"><img src="https://avatars.githubusercontent.com/u/1428661?v=4&amp;s=96" width="48" height="48" alt="lbschenkel"></a>
   <a href="https://github.com/mark-datow" title="mark-datow: 1 idea or bug report"><img src="https://avatars.githubusercontent.com/u/207670066?v=4&amp;s=96" width="48" height="48" alt="mark-datow"></a>
   <a href="https://github.com/NightowlCA" title="NightowlCA: 1 idea or bug report"><img src="https://avatars.githubusercontent.com/u/371994963?v=4&amp;s=96" width="48" height="48" alt="NightowlCA"></a>
+  <a href="https://github.com/pavodev" title="pavodev: 1 idea or bug report"><img src="https://avatars.githubusercontent.com/u/47891529?v=4&amp;s=96" width="48" height="48" alt="pavodev"></a>
 </p>
 
 - **[moritzm784](https://github.com/moritzm784)**: 16 pull requests, 1 idea or bug report
@@ -1235,9 +1238,12 @@ Everyone who has helped build TiviBro with code, ideas or bug reports.  This lis
 - **[andrehfel](https://github.com/andrehfel)**: 1 idea or bug report
 - **[bamodjak](https://github.com/bamodjak)**: 1 idea or bug report
 - **[bl4xor](https://github.com/bl4xor)**: 1 idea or bug report
+- **[cmax24](https://github.com/cmax24)**: 1 idea or bug report
 - **[doubleraz](https://github.com/doubleraz)**: 1 idea or bug report
+- **[lbschenkel](https://github.com/lbschenkel)**: 1 idea or bug report
 - **[mark-datow](https://github.com/mark-datow)**: 1 idea or bug report
 - **[NightowlCA](https://github.com/NightowlCA)**: 1 idea or bug report
+- **[pavodev](https://github.com/pavodev)**: 1 idea or bug report
 <!-- thanks:end -->
 
 ## Credits and license
@@ -1250,7 +1256,7 @@ Made by **[OhMyBahGosh](https://github.com/ohmybahgosh)**.  [MIT](LICENSE) licen
 
 Playback uses [hls.js](https://github.com/video-dev/hls.js), [mpegts.js](https://github.com/xqq/mpegts.js) and, for DASH channels, [dash.js](https://github.com/Dash-Industry-Forum/dash.js).  QR codes by [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator).  Channel logos in the logo library come from [Worldwide TV Logos](https://worldwide-tv-logos.github.io/database/), [iptv-org/database](https://github.com/iptv-org/database) and [tv-logo/tv-logos](https://github.com/tv-logo/tv-logos), loaded from those projects; the logos belong to their channels.  Show details without a TMDB token: metadata provided by [TheTVDB](https://thetvdb.com).  Please consider adding missing information or [subscribing](https://thetvdb.com/subscribe).  Thanks to the [webOS Homebrew](https://www.webosbrew.org/) community.  **DTS and TrueHD on rooted TVs** are the work of [DTS Restore Plus](https://github.com/josippapez/dts_restore_plus) by [josippapez](https://github.com/josippapez) (LGPL-2.1): a huge thank you.  TiviBro downloads their package unchanged when you turn it on, so nobody needs a second app.
 
-The players bundled in `app/vendor` keep their own licenses: [hls.js](https://github.com/video-dev/hls.js) 1.5.20 ([Apache-2.0](app/vendor/hls-1.5.20.LICENSE.txt)), [mpegts.js](https://github.com/xqq/mpegts.js) 1.8.0 ([Apache-2.0](app/vendor/mpegts-1.8.0.LICENSE.txt), with the changes listed in [PATCHES.md](app/vendor/PATCHES.md)), [dash.js](https://github.com/Dash-Industry-Forum/dash.js) 4.7.4 ([BSD-3-Clause](app/vendor/dash-4.7.4.LICENSE.txt)) and Kazuhiko Arase's QR code generator (MIT, in its file header).  The fonts' licenses are in `app/fonts`.
+The players bundled in `app/vendor` keep their own licenses: [hls.js](https://github.com/video-dev/hls.js) 1.6.19 ([Apache-2.0](app/vendor/hls-1.6.19.LICENSE.txt)), [mpegts.js](https://github.com/xqq/mpegts.js) 1.8.0 ([Apache-2.0](app/vendor/mpegts-1.8.0.LICENSE.txt), with the changes listed in [PATCHES.md](app/vendor/PATCHES.md)), [dash.js](https://github.com/Dash-Industry-Forum/dash.js) 4.7.4 ([BSD-3-Clause](app/vendor/dash-4.7.4.LICENSE.txt)) and Kazuhiko Arase's QR code generator (MIT, in its file header).  The fonts' licenses are in `app/fonts`.
 
 The network helper ships FFmpeg 7.1.1 (LGPL v3 or later, unmodified, built by `scripts/ffmpeg/build.sh` from ffmpeg.org's source) with Mbed TLS 3.6.5 (Apache-2.0) as the audio converter, licenses in `service/ffmpeg-bundle`.  The phone app uses AndroidX, Jetpack Compose, Kotlin, kotlinx.coroutines and Coil (all Apache-2.0) and Google's code scanner.  Every component, its license, and the services and data TiviBro credits are in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), which also ships inside the TV app.
 

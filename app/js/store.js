@@ -12,7 +12,8 @@ var Store = (function () {
     boxPlayer: true,         // an Android box: play with the box's own player (boxvideo.js); nothing on webOS
     boxMatchRate: false,     // ...and switch the display to the video's frame rate (the first form of boxRate)
     // Settings > Playback > The box's player (player.js boxOpts, BoxPlayer.kt): boxRate 'off' | 'play' | 'stay',
-    // boxRateWait (seconds), boxDecoder 'hw' | 'sw', boxTunnel, boxPass (surround to the receiver), boxBuffer.
+    // boxRateWait (seconds), boxRateDouble (25/30 fps at 50/60 Hz, default on), boxDecoder 'hw' | 'sw', boxTunnel,
+    // boxPass (surround to the receiver), boxBuffer.
     network: 'auto',         // auto | relay | direct   (see net.js)
     format: 'ts',            // ts | m3u8   (Xtream live URL extension)
     buffer: 'auto',          // auto | low | balanced | stable | max | custom  (auto: learns per provider, playmemo.js)
@@ -22,6 +23,7 @@ var Store = (function () {
     previewPlay: true,
     resumeLast: true,
     showHidden: false,
+    vodTitles: 'provider', vodNameSort: 'provider', vodPosters: 'provider',      // vodtitles.js: 'local' / 'shown' for the Metadata language's titles
     vodPosterCat: false,
     clock: 'auto',             // auto (the TV's region) | 12 | 24
     display: 'contain',      // Aspect: contain (Original) | fill | cover | 4:3 | 16:9 | 21:9 | stretch43

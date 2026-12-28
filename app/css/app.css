@@ -1696,7 +1696,8 @@ body.gr-xl .gp,body.gr-xl .gp .gt{font-size:28px;font-size:calc(28px + var(--tsd
 body.gr-xl .gp .gs{font-size:21px;font-size:calc(21px + var(--tsd, 0px))}
 body.gr-xl .gch .n{font-size:30px;font-size:calc(30px + var(--tsd, 0px))}
 body.gr-xl .gch .num{font-size:28px;width:62px}
-body.gr-xl .gch .logo{width:112px;height:66px}
+/* Biggest rows: logos well above Normal's 104x62 (D248: they still read small on a big list), as tall as the row allows */
+body.gr-xl .gch .logo{width:150px;height:92px}
 body.gr-xl .gch .n{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.12}
 /* Large and Extra large text (discussion #362): one scale, --tz (views.js applyLook: 1.2 and 1.38), for every
    screen the lists and the player show, so Large is a real step up everywhere.  The guide's rows are at least Bigger
@@ -1726,6 +1727,25 @@ body.ts-l .tab,body.ts-xl .tab{font-size:calc(28px * var(--tz));height:calc(68px
 body.ts-l .sidenav .lbl,body.ts-xl .sidenav .lbl{max-width:calc(310px * var(--tz))}
 body.ts-l.nav-open .sidenav,body.ts-xl.nav-open .sidenav{width:calc(436px + (var(--tz) - 1) * 320px)}
 body.ts-l .sidenav .navsec,body.ts-xl .sidenav .navsec{font-size:calc(17px * var(--tz))}
+/* Small text (issue #570: it looked the same as Medium): the same lists, guide and menu at 0.82 of Medium's letters.
+   Only the letters: the rows and columns keep Medium's size. */
+body.ts-s{--tzs:.82}
+body.ts-s .gch .n{font-size:calc(28px * var(--tzs))}
+body.ts-s .gch .num{font-size:calc(24px * var(--tzs))}
+body.ts-s .gp,body.ts-s .gp .gt{font-size:calc(26px * var(--tzs))}
+body.ts-s .gp .gs{font-size:calc(20px * var(--tzs))}
+body.ts-s .guide-times,body.ts-s .guide-group,body.ts-s .guide-detail{font-size:calc(22px * var(--tzs))}
+body.ts-s .guide-detail b{font-size:calc(36px * var(--tzs))}
+body.ts-s .guide-detail p.gd-desc{font-size:calc(23px * var(--tzs))}
+body.ts-s .guide-detail .gd-now{font-size:calc(20px * var(--tzs))}
+body.ts-s .gd-next,body.ts-s .guide-detail .gd-next b{font-size:calc(21px * var(--tzs))}
+body.ts-s .gd-ok{font-size:calc(22px * var(--tzs))}
+body.ts-s .row .name{font-size:calc(27px * var(--tzs))}
+body.ts-s .row .sub{font-size:calc(20px * var(--tzs))}
+body.ts-s .row .num{font-size:calc(25px * var(--tzs))}
+body.ts-s .row .tag{font-size:calc(19px * var(--tzs))}
+body.ts-s .tab{font-size:calc(28px * var(--tzs))}
+body.ts-s .sidenav .navsec{font-size:calc(17px * var(--tzs))}
 /* A long menu (Sports or Plex shown too: .dense) with bigger text: the headings' box grows with their letters, so they
    don't crowd the names around them (discussion #414). */
 body.ts-l .sidenav.dense .tab,body.ts-xl .sidenav.dense .tab{height:calc(58px * (1 + (var(--tz) - 1) / 2))}
@@ -2436,6 +2456,8 @@ body.focus-ring .sp-card.focus{box-shadow:0 0 0 5px var(--accent),0 0 0 9px #fff
 .sp-empty{position:absolute;top:340px;left:152px;right:152px;text-align:center}
 .sp-empty b{display:block;font-size:38px;margin-bottom:14px}
 .sp-empty p{font-size:24px;color:var(--muted)}
+.sp-fail{margin-top:34px}
+.sp-fail .sp-btn{display:inline-block;margin:0 9px}
 /* While the first scores load: three empty cards that softly pulse. */
 .sp-skel{display:flex;justify-content:center;gap:24px;margin-top:48px}
 .sp-card.sp-ghost{background:var(--panel);border-color:transparent;animation:spGhost 1.6s ease-in-out infinite}

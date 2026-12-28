@@ -307,7 +307,9 @@ var UI = (function () {
      click) change tabs, ▲ ▼ move, OK picks, Back closes.  opts.tab: the tab to open on; else the one holding the
      current row, else the first.  Rows with no tab go in the first.  Fewer than two tabs: one plain list.
      opts.notice: something the TV brings up by itself (a reminder, a close game, a channel slow to start): a small
-     card in the bottom corner over the picture instead of the panel, answered the same way. */
+     card in the bottom corner over the picture instead of the panel, answered the same way.
+     opts.pass: buttons the card doesn't take (['chup', 'chdown']): it closes, opts.onPass(a) runs, and the button
+     goes on to the screen under it, as if the card hadn't been there (D500: CH +/- did nothing over "Still starting"). */
   var mTabs = null;
   /* A menu opened with opts.nest (the player's Options): a menu one of its rows opens (Audio, Subtitles, Quality...)
      goes back to it with Back, on the same tab and row, instead of closing everything.  Kept for a few seconds after
@@ -357,6 +359,7 @@ var UI = (function () {
     modalH = function (a) {
       // Past either end of a menu: round to the other end (one press, not while the arrow is held).
       var at = rows.indexOf(mSel);
+      if (opts && opts.pass && opts.pass.indexOf(a) >= 0) { close(); if (opts.onPass) opts.onPass(a); dispatch(a, null); return true; }
       if (a === 'up') { if (at > 0) { mSel = rows[at - 1]; drawMenu(); } else if (rows.length > 2 && !repeating) { mSel = rows[rows.length - 1]; drawMenu(); } }
       else if (a === 'down') { if (at < rows.length - 1) { mSel = rows[at + 1]; drawMenu(); } else if (rows.length > 2 && !repeating) { mSel = rows[0]; drawMenu(); } }
       // A row with a value to change (a form: recrules.js): Left and Right step it, Channel up and down by more.
@@ -588,11 +591,32 @@ var UI = (function () {
   }
   setInterval(clock, 15000); clock();
 
+  /* ---------- the side menu open over a page ----------
+     A page still loading when the side menu opens (Movies, Shows, My media, a Plex title) finishes behind it, and took
+     the remote's buttons and the hints from the menu: ▲ ▼ moved the posters under it.  What it asks for here waits
+     until the menu closes back onto it. */
+  var sideKeys = null, late = null, lateHints = null;
+  function menuUp() { return !!sideKeys && handler === sideKeys; }
+  // The side menu takes the buttons (fn), or null: it closed.
+  function menuKeys(fn) { sideKeys = fn; late = lateHints = null; if (fn) handler = fn; }
+  // A page's own buttons (and its set in Settings > Remote and buttons, when it has one).
+  function pageKeys(fn, context) {
+    if (menuUp()) { late = { fn: fn, context: context }; return; }
+    handler = fn; if (context && typeof Keymap !== 'undefined') Keymap.setContext(context);
+  }
+  // The menu closes back onto the page: [back] is the page as it was when the menu opened, then what it asked for since.
+  function menuBack(back) {
+    var h = late, hh = lateHints; menuKeys(null);
+    back();
+    if (h && handler !== h.fn) { pageKeys(h.fn, h.context); if (hh) hints(hh); }
+  }
+
   var lastHints = [], lastSig = '', lastFirst = null;
   var COLORS = { red: 1, green: 1, yellow: 1, blue: 1 };
   /* Shows the button hints along the bottom (colour buttons left out on a remote without them), only rebuilding when
      they changed. */
   function hints(list) {
+    if (menuUp()) { lateHints = list; return; }
     // A remote without colour buttons (most Android TV boxes): their hints left out (Keymap.colors).
     var noColors = typeof Keymap !== 'undefined' && Keymap.colors && !Keymap.colors();
     list = (list || []).filter(function (x) { return x && !(noColors && COLORS[x[0]]); });
@@ -681,6 +705,7 @@ var UI = (function () {
     marquee: marquee,
     posters: posters,
     setHandler: function (fn) { handler = fn; },
+    pageKeys: pageKeys, menuKeys: menuKeys, menuBack: menuBack,
     columns: columns,
     get handler() { return handler; },
     getHandler: function () { return handler; },

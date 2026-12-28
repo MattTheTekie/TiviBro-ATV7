@@ -30,7 +30,6 @@ ctx.Player = { current: chan, live: true };
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync('app/js/fromstart.js', 'utf8') + '\nthis.FromStart = FromStart;', ctx);
 const F = ctx.FromStart, t = F._test;
-ctx.timers.length = 0;   // the look ahead's first timer
 
 // Provider names.
 const tt = (n, want) => { const r = t.titleOf(n); ok('titleOf ' + JSON.stringify(n), r.t === want.t && r.y === want.y, JSON.stringify(r)); };
@@ -49,8 +48,23 @@ ok('id decides', t.sameMovie({ t: 'X', ids: { tmdb: '1' } }, { t: 'Y', ids: { tm
 ok('name and year one apart', t.sameMovie({ t: 'Polar Express, The', y: 2004 }, { t: 'The Polar Express', y: 2005 }), '');
 ok('year two apart is another movie', !t.sameMovie({ t: 'Home Alone', y: 1990 }, { t: 'Home Alone', y: 2018 }), '');
 
+// Finding a foreign film by the guide's English name too.
+{
+  const was = ctx.Movies.of; ctx.Movies.of = () => ({ id: 'tmdb:637', title: 'Kaunis elämä', o: 'La vita è bella', l: 'fi', year: 1997 });
+  const w = t.wantOf(chan, NOW, { t: 'Life Is Beautiful', s: NOW - 1200000, e: NOW + 3600000 });
+  ok('both names are looked for', w.t === 'La vita è bella' && w.also === 'Life Is Beautiful', JSON.stringify(w));
+  ok('either matches, another year or name doesn\'t', t.sameMovie(w, { t: 'Life Is Beautiful', y: 1997 }) && t.sameMovie(w, { t: 'La Vita E Bella'.replace('E', 'È'), y: 1997 }) && !t.sameMovie(w, { t: 'Life Is Beautiful', y: 2010 }) && !t.sameMovie(w, { t: 'Life', y: 1997 }) && !t.sameMovie(w, { t: '', y: 1997 }), '');
+  ctx.wanted = w; ctx.Movies.of = was;
+}
 // A live channel: looked up after a few seconds, offered once, Yellow plays it from the start on Plex.
 (async () => {
+  {
+    const v = ctx.Vod, said = []; ctx.Vod = { movieItems: () => [{ id: 5, name: 'EN - Life Is Beautiful (1997)' }], movieOk: () => true, allItems: () => [], findRemote: (q) => { said.push(q); return Promise.resolve(q === 'Life Is Beautiful' ? [{ kind: 'movie', it: { id: 6, name: 'Life Is Beautiful (1997)' } }] : []); } };
+    const run = async (p) => { let r, done; p.then((x) => { r = x; done = true; }); for (let i = 0; i < 50 && !done; i++) { await new Promise((x) => setImmediate(x)); if (ctx.timers.length) ctx.timers.shift()(); } return r; };
+    let r = await run(t.onProvider(ctx.wanted)); ok('the provider\'s list by the English name', r && r.item.it.id === 5, JSON.stringify(r));
+    ctx.Vod.movieItems = () => []; r = await run(t.onProvider(ctx.wanted)); ok('and its search', r && r.item.it.id === 6 && said.join() === 'La vita è bella,Life Is Beautiful', said.join());
+    ctx.Vod = v; ctx.timers.length = 0;
+  }
   F.tuned(chan);
   ctx.timers.shift()();
   await new Promise((r) => setImmediate(r)); await new Promise((r) => setImmediate(r));
@@ -113,6 +127,13 @@ ok('year two apart is another movie', !t.sameMovie({ t: 'Home Alone', y: 1990 },
   h = await t.onProvider({ t: 'Blade Runner 2049', y: 2017, ids: {} });
   ok('...a year that is part of the name still matches', h && h.item.it.id === 34, h && h.item.it.id);
   ok('...and the whole list is never copied', made === 0, made);
+  // Issues #562, #571: no look-ups on their own; the guide's focus resting on a movie on now asks once, after a moment.
+  ctx.timers.length = 0;
+  const p0 = { s: ctx.now - 600000, e: ctx.now + 3600000, t: 'Gremlins' };
+  F.rest(chan, p0);
+  ok('focus resting on a movie: one timer, nothing asked yet', ctx.timers.length === 1, ctx.timers.length);
+  F.rest(chan, { s: ctx.now + 3600000, e: ctx.now + 7200000, t: 'Later' });
+  ok('...a programme later on asks nothing', ctx.timers.length === 1, ctx.timers.length);
   ctx.Store.settings.fromStart = false;
   ok('switched off: no menu item', F.items(chan).length === 0, '');
   console.log(fails ? fails + ' failed' : 'all passed');

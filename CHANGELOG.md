@@ -4,15 +4,58 @@
 
 <!-- Start each headline with where it applies: [All], [LG webOS], [Android TV], [Phone app] or [Website].  The release notes group by it. -->
 
+- **[LG webOS] Format a USB drive works on rooted TVs that show the drive to apps** (issue #587): on webOS 26 the helper sees the drive itself, so Format said the TV wasn't rooted.  Formatting now always goes through TiviBro's root helper on a rooted TV.
+
+## 0.6.0 (alpha 383, 2026-12-28)
+
+Pre-release: expect rough edges, and keep a backup before installing.
+
+### New in alpha 383
+
+- **[All] Movie and show details in your language**: titles, summaries and genres in the guide, on **Movies on now** and in My media now come in TiviBro's own language, and your provider's Movies and Shows get their summaries in it too, on the TV and in the phone app.  What isn't translated stays as your provider has it, or in English.  **Settings > Movies and shows > Metadata language** picks another one, now from every language TiviBro has.
+- **[All] Your provider's movies and shows under their titles in your language**: turn it on with **Settings > Movies and shows > Movie and show titles > In the metadata language**.  "EN - The Godfather (1972) [4K]" then shows as "EN - Kummisetä (1972) [4K]" on a Finnish TV and in the phone app, and search finds both names.  **A to Z by** picks which of the two an A to Z list goes by; your provider's own order stays as it is.
+- **[All] Fixed the screensaver's clock standing still on a 24-hour clock**: every look showed the minutes in small letters, and they changed only once an hour.
+- **[All] The border round the chosen poster no longer goes missing**: on your provider's Movies and Shows, holding **Up** went past the buttons and round to the last row, and no poster had a border after that.  Held, **Up** now stops at the top.
+- **[All] The buttons under a movie's or show's summary are one press away on every row**: on your provider's Movies and Shows, **Up** goes to **Play**, **Summary** and the rest for the title you're on.  Before, they opened only from the first row.  **Up** again goes to the row above, and held it runs straight past the buttons.
+- **[All] The side menu keeps the remote when you open it while a page is still loading**: opened right after choosing Movies or Shows, the menu stayed on the screen but the buttons moved the posters behind it once they came in.  The same is fixed on My media and on a Plex or Jellyfin title.
+- **[All] No English logo over a title in your language**: with no logo in your language, the title is written instead, on **Movies on now** and everywhere else.
+- **[All] Posters in your language on your provider's Movies and Shows**: turn it on with **Settings > Movies and shows > Movie and show posters > In the metadata language**.  A title with no poster in your language keeps your provider's.
+- **[All] Your provider's movies get their title logo and a large picture at the top**: as on **Movies on now**, with the year, rating and cast when your provider leaves them out.  Without a TMDB token this is for TiviBro in another language than English.
+- **[All] Sports scores load where the TV's browser couldn't fetch them**: they now come through TiviBro's helper when the first try fails.  If ESPN can't be reached at all, the Sports screen says what may be stopping it (an ad blocker, a VPN or a DNS filter).  ESPN refuses many VPNs, and the screen now says so.  **Try again** asks at once, and the screen also tries by itself.
+- **[Phone app] A TV's or box's menu no longer offers Turn on when it's already on**.  In Finnish the button now says "Kytke päälle" (turn on) rather than "Ota käyttöön" (enable).
+- **[All] When ESPN refuses your connection, TiviBro no longer asks for every league every 30 seconds in the background**: it waits a minute, then longer each time, up to a quarter of an hour.  Opening Sports and **Try again** still ask at once, and the open Sports screen goes on trying by itself.
+- **[All] OK opens the group the group bar names** (issue #586): with the Channels screen's groups as a bar and Show a group's channels set to When you press OK, OK played the channel under it, so a group could never be opened.
+- **[All] CH + and CH − work over "Still starting"**: the card closes and the next channel starts, as without it.
+- **[All] Follow soccer clubs and national teams in My teams** (discussion #581): Settings > Sports > Soccer has Europe's clubs by league and the national teams by region, the women's apart.  A club followed once has all its games, its league, its country's cups and Europe's, with reminders, scores while you watch and alerts.  Sports also has the Europa and Conference League, the national cups and the national teams' competitions.
+- **[All] Bigger channel logos at Guide row size Biggest**: about 45% bigger than before, so logos read from across the room.
+- **[All] HDHomeRun channels that take a while to tune are left to start**: TiviBro asked a second time after about 8 s, which took another tuner or got "503" when none was free.
+- **[All] Coloured icons in Settings, if you like**: **Settings > Appearance > Coloured icons** gives each section's icon a colour of its own again.  Off by default.
+- **[Android TV] Doubling 25 and 30 fps can be turned off**: with frame rate matching on, **Settings > Playback > The box's player > Double 25 and 30 fps** off gives the TV 25 or 30 Hz as the channel is, for TVs that smooth motion themselves.
+- **[All] Cancel on "Exit TiviBro?" gives the screen its buttons back**: asked from the side menu, the arrows went on moving in the closed menu.
+
+## 0.6.0 (alpha 382, 2026-12-27)
+
+Pre-release: expect rough edges, and keep a backup before installing.
+
+### New in alpha 382
+
+- **[All] HEVC channels over HLS play in more places**: the HLS player is updated (hls.js 1.6.19), which plays HEVC video inside MPEG-TS segments.
+- **[All] Small text is smaller**: it looked the same as Medium.  The guide, the channel list and the side menu now use smaller letters with Small.
+- **[All] Fewer closes on 1 GB TVs and boxes**: the public guide reads at most three files at once there (six before), and Watch from the start no longer looks up every movie on now every 10 minutes.  It looks a movie up when it plays, when its menu opens, or when the guide rests on it.
+- **[Android TV] Refresh rate switching works on more boxes**: a live channel that doesn't say its frame rate is now measured as it plays, and 25 and 30 fps channels switch to 50 and 60 Hz.  Each step is in the box's log.
+
 ## 0.6.0 (alpha 381, 2026-12-26)
 
 Pre-release: expect rough edges, and keep a backup before installing.
 
-### New in alpha 381
+### In alpha 381
 
 - **[All] A show's name beside its title logo lines up**: on a Plex or Jellyfin episode with a title logo, the episode's name and the chips beside it sat low and to the side; they're now centred on the logo.
 - **[Android TV] Sports on a remote without colour buttons**: **Hold OK** on a game now also offers **Follow a team** and **Rows and leagues**, and **Settings > Sports** has **Rows and leagues** too.
 - **[All] Search settings shows results as you type**: press **Yellow** in Settings and matching settings are listed under the box from the second letter, no OK needed.  **Down** goes to them.  Letters without marks find words with them ("aani" finds "ääni").
+- **[All] Details for titles in Cyrillic, Greek, Arabic, Hebrew, Hindi, Thai and East Asian letters**: movies and shows named in them were never found on TMDB or TheTVDB.
+- **[All] Missing posters fill in while you look at a category**: a poster found on TheTVDB showed in the list of movies or shows only after you moved.
+- **[All] Watch from the start finds foreign films by either name**: a film your guide calls "Life Is Beautiful" is found whether your provider lists it so or as "La vita è bella".
 - **[All] Search settings works in Arabic and Hindi**: a word in either used to find nothing, on the TV and from the phone.
 - **[Phone app] Update checks and downloads work in every language**: on a phone set to Finnish and several other languages, the app always said it couldn't reach GitHub.
 - **[All] Scanning the TV's pairing code finds the TV more often**: a TV on more than one network could put the wrong address in its code, and the scan then did nothing.  The phone now looks for the TV when that address doesn't answer, and says what went wrong if it can't pair.

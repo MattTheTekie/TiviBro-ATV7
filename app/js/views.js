@@ -729,7 +729,9 @@ var Views = (function () {
     Log.info('player', 'Still starting after ' + Math.round(s.ms / 1000) + 's: ' + seen + (s.tried.length ? '  tried ' + s.tried.join(', ') : ''));
     slowOpen = c;
     items.forEach(function (it) { var a = it.action; it.action = function () { slowOpen = null; a(); }; });
-    UI.menu(I18n.t('Still starting: {x}', { x: L.name(c) }), items, function () { slowOpen = null; slowAt.next = Date.now() + 60000; }, { sub: sub, notice: true });
+    // CH +/- go past the card to the next channel, as they would without it (D500).
+    UI.menu(I18n.t('Still starting: {x}', { x: L.name(c) }), items, function () { slowOpen = null; slowAt.next = Date.now() + 60000; },
+      { sub: sub, notice: true, pass: ['chup', 'chdown'], onPass: function () { slowOpen = null; slowAt.next = Date.now() + 60000; } });
   }
   function heartbeat() {
     var now = Date.now();
@@ -955,6 +957,17 @@ var Views = (function () {
     UI.menu('Show in Recent', RECENT_MODES.map(function (m) { return { label: m[1], sub: L.recentMode === m[0] ? 'on' : m[0] === 'most' ? 'by time watched this week' : '', action: function () { setRecentMode(m[0]); } }; }));
   }
   function barStep(dir) { groupsVL.move(dir, true); drawBar(); }
+  /* OK with the group bar on a group that isn't open yet (Groups open "When you press OK", or before the wait has
+     passed) opens that group instead of playing the channel under it (issue #586: with Groups open on OK, the bar's
+     groups could never be opened).  true when it did. */
+  function barOpens() {
+    var g = barOn() ? groupsVL.current() : null;
+    if (!g || g.head || g.id === curGroup) return false;
+    groupDeb.cancel();
+    var go = function () { showGroup(g.id); Store.edits.lastGroup = g.id; Store.saveEdits(); drawBar(); };
+    if (groupLocked(g)) Parental.gate('channels', { k: '', g: g.id }, go); else go();
+    return true;
+  }
   /* The layout from the setting, on start and when it changes: the channel rows' height (app.css's --row for the
      bar) and the preview's place follow, and the focus leaves the hidden group column. */
   function liveLayout() {
@@ -1126,6 +1139,8 @@ var Views = (function () {
      remote's buttons on it. */
   function doSwitch(t) {
     if (lvis && t !== 'live') endListVis(true);
+    UI.menuKeys(null);                       // the new screen's buttons, not the side menu's
+    if (document.body.classList.contains('nav-open') && !document.body.classList.contains('nav-peek')) closeNav();
     if (tab === 'media' && t !== 'media') Media.leave();
     if (tab === 'plex' && t !== 'plex' && typeof PlexView !== 'undefined') PlexView.leave();
     if (tab === 'jellyfin' && t !== 'jellyfin' && typeof JellyView !== 'undefined') JellyView.leave();
@@ -1192,32 +1207,34 @@ var Views = (function () {
      at once, and the next Back on the menu bar closes TiviBro (two presses, like TiviMate). */
   function tabBar(onBack, armExit) {
     navOnBack = onBack;
+    UI.menuKeys(null);
     if (armExit && tab === home() && Store.settings.exitTwice !== false) { armBack(); }
     tabSel = Math.max(0, tabs.indexOf(tab));
     var tabEls = function () { return document.querySelectorAll('.tab'); };
     var paint = function () { tabEls().forEach(function (t, i) { t.classList.toggle('focus', i === tabSel); }); navScroll(); };
     var hintsEl = $('hints'), before = hintsEl.innerHTML;
     var done = function () { closeNav(); hintsEl.innerHTML = before; };
+    var back = function () { done(); UI.menuBack(onBack); };
     document.body.classList.remove('nav-peek');
     document.body.classList.add('nav-open');
     navBadges(); navNow();
     paint();
     UI.hints([['', '▲ ▼  choose a screen'], ['', 'OK or ▶  open it', 'ok'], ['', 'Back  ' + (tab !== home() ? TAB_LABELS[home()] : 'exit TiviBro'), 'back']]);
-    UI.setHandler(function (a) {
+    UI.menuKeys(function (a) {
       if (a === 'up') { tabSel = Math.max(0, tabSel - 1); paint(); }
       else if (a === 'down') { tabSel = Math.min(tabs.length - 1, tabSel + 1); paint(); }
       else if (a === 'ok' || a === 'right') {
         // Edit on phone is a shortcut, not a screen: it shows the editor's QR code over the screen you are on.
-        if (tabs[tabSel] === 'who') { if (a === 'ok') { done(); onBack(); Profiles.choose(); } }
-        else if (tabs[tabSel] === 'editor') { if (a === 'ok') { done(); onBack(); WebEdit.showJoin(); } }
-        else if (tabs[tabSel] === 'report') { if (a === 'ok') { done(); onBack(); Diag.openReport(); } }
-        else { done(); if (tabs[tabSel] === tab) onBack(); else switchTab(tabs[tabSel]); }
+        if (tabs[tabSel] === 'who') { if (a === 'ok') { back(); Profiles.choose(); } }
+        else if (tabs[tabSel] === 'editor') { if (a === 'ok') { back(); WebEdit.showJoin(); } }
+        else if (tabs[tabSel] === 'report') { if (a === 'ok') { back(); Diag.openReport(); } }
+        else if (tabs[tabSel] === tab) back(); else { done(); switchTab(tabs[tabSel]); }
       }
       else if (a === 'back') {
         if (tab !== home()) { done(); switchTab(home()); }
         else if (bankedBack()) { /* pressed before the menu bar and its message showed */ }
         else if (Store.settings.exitTwice !== false && Date.now() - backT > 2500 && !sysAsks()) { armBack(); }
-        else { done(); askExit(); }
+        else { done(); onBack(); askExit(); }          // the screen has its keys back, should the answer be no
       }
       return true;
     });
@@ -1388,6 +1405,7 @@ var Views = (function () {
     else if (a === 'right' && pageLR()) chansVL.page(1);
     else if (a === 'ok') {
       previewDeb.cancel();
+      if (barOpens()) return true;
       var c = chansVL.current();
       if (!c) return true;
       /* Settings > Appearance > OK on a channel in the Channels screen (discussion #230): "Preview first" plays it in
@@ -5148,6 +5166,7 @@ var Guide = (function () {
     // A movie (movies.js, TMDB): its poster at the right, a line with the year, genres and rating, and
     // TMDB's plot when the guide has little to say.
     var mv = h.p && typeof Movies !== 'undefined' ? Movies.of(c, h.p) : null, gd = h.p ? Epg.desc(c, h.p) : '';
+    if (mv && typeof FromStart !== 'undefined' && FromStart.rest) FromStart.rest(c, h.p);      // looked up if the focus stays
     detail.classList.toggle('has-poster', !!(mv && mv.poster));
     if (mv) {
       var m3 = U.el('div', 'gd-meta gd-movie');
