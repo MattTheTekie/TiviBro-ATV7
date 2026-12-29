@@ -4,6 +4,39 @@
 
 <!-- Start each headline with where it applies: [All], [LG webOS], [Android TV], [Phone app] or [Website].  The release notes group by it. -->
 
+
+## 0.6.0 (alpha 386, 2026-12-29)
+
+Pre-release: expect rough edges, and keep a backup before installing.
+
+### New in alpha 386
+
+- **[LG webOS] USB drives and formatting on rooted webOS 26 TVs** (issue #587): webOS 26 refuses the Homebrew Channel's root commands to TiviBro's helper, so the recording agent never started and TiviBro said the TV wasn't rooted.  The app now starts the agent itself when that happens.
+- **[LG webOS] Guides and pictures from more HTTPS servers on webOS 5 and 6** (discussion #500): the helper offered only one kind of key (P-256), so servers using another (epgshare01, epg.pw, TheTVDB, ibb.co) failed with "wrong curve".
+- **[All] The log names the TV's language correctly**: a TV set to Portuguese (Brazil) logged "not in TiviBro yet" though TiviBro showed Portuguese.  Close languages now say which one TiviBro shows (Serbian: Croatian).
+
+
+## 0.6.0 (alpha 385, 2026-12-28)
+
+Pre-release: expect rough edges, and keep a backup before installing.
+
+### New in alpha 385
+
+- **[All] Reset one kind of edit at a time** (discussion #500): **Settings > Channels and groups > Reset this playlist's edits** is a page now, to reset only guide assignments, renames and logos, hidden channels and groups, or your groups and order.  **Reset everything** says plainly that it also clears Favorites and watch progress, as it always did.
+- **[All] M3U channels with a User-Agent on their #EXTINF line keep their names** (issue #597): a comma inside a quoted attribute, such as `user-agent="... (KHTML, like Gecko) ..."`, was read as the start of the channel's name.  That User-Agent, and a `referrer="..."` there, are now sent with the channel.
+
+
+## 0.6.0 (alpha 384, 2026-12-28)
+
+Pre-release: expect rough edges, and keep a backup before installing.
+
+### New in alpha 384
+
+- **[All] Bigger channel logos in the channel lists at Guide row size Biggest** (discussion #248): the Channels screen's list and the list over a playing channel too, their rows a little taller.
+- **[All] MLS is under Settings > Sports > Soccer**, with Europe's clubs and the national teams, whatever your playlist's channels.
+- **[All] Readability fixes on some themes**: on light themes the error message over a channel was dark on dark, and Movies on now's LIVE tags were dark blue on dark grey.  On Black and white the info panel's LIVE was white on white.
+- **[All] Catch-up from M3U playlists that say it once for the whole list** (issue #592): catch-up written in the playlist's first line (`#EXTM3U catchup="shift" catchup-days="7"`), or as `timeshift` or `catchup-days` alone on a channel, is read now.
+- **[All] A DASH channel the provider refuses says the provider's error** (issue #594): it said "error 127" (from the helper's address) for a 403.
 - **[LG webOS] Format a USB drive works on rooted TVs that show the drive to apps** (issue #587): on webOS 26 the helper sees the drive itself, so Format said the TV wasn't rooted.  Formatting now always goes through TiviBro's root helper on a rooted TV.
 
 ## 0.6.0 (alpha 383, 2026-12-28)

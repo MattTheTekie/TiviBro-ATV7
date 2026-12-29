@@ -609,6 +609,9 @@ var Views = (function () {
     root.setProperty('--accent', acc);
     root.setProperty('--on-accent', on.fg);
     root.setProperty('--on-accent-dim', on.dim);
+    /* Words on the red (--air: LIVE in the info panel, a focused Delete): white, or black where a theme's red is pale
+       (Black and white's is white, and LIVE was white on white). */
+    root.setProperty('--on-air', U.onColor(pal && pal.air || getComputedStyle(document.documentElement).getPropertyValue('--air').trim() || '#ff5b5b').fg);
     /* A light theme (its ground is pale): body.pal-light in app.css swaps the shades made for dark grounds.  The
        accent as text: lifted when very dark on a dark ground, deepened when pale on a light one. */
     var light = !!(pal && U.luminance(pal.ink) > 0.5), wasLight = document.body.classList.contains('pal-light');
@@ -970,8 +973,11 @@ var Views = (function () {
   }
   /* The layout from the setting, on start and when it changes: the channel rows' height (app.css's --row for the
      bar) and the preview's place follow, and the focus leaves the hidden group column. */
+  /* Guide row size Biggest makes the channel lists' rows taller too, for their bigger logos (app.css body.gr-xl .row
+     .logo; D248: the guide's logos grew and the Channel list's didn't). */
+  function bigRows() { return guideRowSize() === 'xl' ? 24 : 0; }
   function liveLayout() {
-    var on = barOn(), v = $('viewLive'), rh = Math.round((on ? 84 : 76) * textScale());   // rows grow with the text size
+    var on = barOn(), v = $('viewLive'), rh = Math.round((on ? 84 : 76) * textScale()) + bigRows();   // rows grow with the text size
     overlayRows();
     if (v.classList.contains('bar') === on && chansVL.rowH === rh) return;
     v.classList.toggle('bar', on);
@@ -983,7 +989,7 @@ var Views = (function () {
   /* The channel list over fullscreen video (OK in fullscreen, issue #368): its rows grow with the text size like the
      Channels screen's, so bigger names and programme lines don't overlap. */
   function overlayRows() {
-    var rh = Math.round(76 * textScale());
+    var rh = Math.round(76 * textScale()) + bigRows();
     if (!ovVL || ovVL.rowH === rh) return;
     $('ovList').style.setProperty('--row', rh + 'px');
     ovVL.rowH = rh; ovVL.fit(); ovVL.top = -1; ovVL.ensure(true); ovVL.draw(true);
