@@ -5,6 +5,29 @@
 <!-- Start each headline with where it applies: [All], [LG webOS], [Android TV], [Phone app] or [Website].  The release notes group by it. -->
 
 
+## 0.6.0 (alpha 388, 2026-12-30)
+
+Pre-release: expect rough edges, and keep a backup before installing.
+
+### New in alpha 388
+
+- **[All] Clock while watching** (discussion #603): **Settings > Appearance** can keep the clock in its corner over fullscreen video.
+- **[All] Close the channel list after picking a channel** (discussion #603): an option in **Settings > Playback** for one OK to switch and close the list over the picture.
+- **[All] A second playlist's guide is read again on its own schedule** (issue #613): only the first playlist's guide age was checked while TiviBro stayed open, so another playlist's guide ran out until the next start.
+- **[All] My teams finds both sides when one country's name is part of the other's.**  The guide now picks up Guinea in Guinea-Bissau v Guinea and Congo in Congo DR v Congo.
+- **[All] My teams is less likely to mix up soccer clubs that share an abbreviation**.  Example: MUN now means Manchester United in the Premier League and Bayern Munich in the Bundesliga.
+
+## 0.6.0 (alpha 387, 2026-12-29)
+
+Pre-release: expect rough edges, and keep a backup before installing.
+
+### New in alpha 387
+
+- **[All] Channels and movies show as playing sooner**: the "Tuning" card went up to 0.4 s after the picture started moving.  It now goes as the picture plays.
+- **[All] Plex and Jellyfin films with several sound tracks start sooner**: when this TV plays all of them, the file is no longer read first to check its sound (a second or more over the internet).
+- **[All] A Jellyfin server named the home-network way plays as a home server**: one-word names and names ending in .local, .lan, .home.arpa or .internal waited for a far server's 8 s cushion.
+
+
 ## 0.6.0 (alpha 386, 2026-12-29)
 
 Pre-release: expect rough edges, and keep a backup before installing.
