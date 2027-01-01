@@ -90,6 +90,29 @@ ok('leagues found: those with channels, and cricket, Formula 1 and soccer always
 ok('a TV series is no team channel', !tc['mls:chi']);
 ok('ofChannel', Teams.ofChannel(tc['nhl:det'][0]).id === 'nhl:det');
 
+// The same saved follows across two seasons.  Only Settings should see clubs outside the current lists.
+{
+  const saved = Store.settings, reminders = Store.edits.reminders;
+  const id = 'soccer:359';
+  const source = fs.readFileSync(path.join(__dirname, '../../app/js/teams.js'), 'utf8');
+  const otherSeason = source.replace(/epl\|359\|[^;]+;/, '').replace(/var FORMER_CLUBS = .*?;/, 'var FORMER_CLUBS = {"359":"Arsenal"};');
+  const absent = new Function(otherSeason + ';return Teams;')();
+  Store.settings = { myTeams: [id, 'soccer:9999999', 'nfl:unknown'], teamsRemind: true };
+  const missing = absent.missingClubs();
+  ok('Settings has the missing club by name and older unknown clubs by id', missing.length === 2 &&
+    missing[0].id === id && missing[0].name === 'Arsenal' && missing[1].eid === '9999999' && !missing[1].name);
+  ok('absent clubs stay followed without games or reminders', absent.follows(id) && !absent.followed().length &&
+    !absent.groupOn() && !absent.remindOn());
+  ok('a returning club is active again without a second follow', Teams.followed()[0] === Teams.team(id) &&
+    Teams.missingClubs().length === 1 && Teams.groupOn() && Teams.remindOn());
+  Store.edits.reminders = [{ w: 'team:' + id }, { w: 'other' }];
+  absent.follow(id, false);
+  ok('unfollowing an absent club removes its reminders and prevents its return', !Teams.follows(id) &&
+    absent.missingClubs().length === 1 && Store.edits.reminders.length === 1 && Store.edits.reminders[0].w === 'other');
+  Store.edits.reminders = reminders;
+  Store.settings = saved;
+}
+
 // The group
 ok('no group before a team is followed', Teams.list().length === 0 && !Teams.groupOn());
 Teams.follow('nhl:wpg', true);
@@ -226,7 +249,16 @@ ok('college: schools need college football', ids(Teams.named('Michigan at Ohio S
 ok('college: not another school with the name in it', ids(Teams.named('College Football: Alabama State at Alabama', '', all)) === 'ncaaf:ala' && ids(Teams.named('College Football: Michigan vs. Central Connecticut', '', all)) === 'ncaaf:mich');
 ok('college: not the basketball game', fb(Teams.named('Michigan Wolverines vs Duke Blue Devils', 'NCAAB 3 | ⬬ NCAA Basketball', all, true)) === '' && fb(Teams.named('NCAAM: Michigan Wolverines vs Duke Blue Devils', '', all)) === '');
 ok('college: no Kansas in Kansas City', ids(Teams.named('Super Bowl LX: Kansas City Chiefs vs Philadelphia Eagles', '', all)) === 'nfl:kc,nfl:phi');
-ok('college: Louisville Cardinals are not Arizona\'s', fb(Teams.named('Louisville Cardinals at Clemson Tigers', 'ACC Network', all)) === 'ncaaf:clem,ncaaf:lou');
+{
+  // Two schools' full names count in the football season, which this check takes on a fixed day in it (it failed on
+  // New Year's Day, when the season still ended on December 31, and would fail from February to August).
+  const realNow = Date.now;
+  Date.now = () => new Date(2026, 9, 17, 12).getTime();
+  ok('college: Louisville Cardinals are not Arizona\'s', fb(Teams.named('Louisville Cardinals at Clemson Tigers', 'ACC Network', all)) === 'ncaaf:clem,ncaaf:lou');
+  Date.now = () => new Date(2027, 0, 2, 12).getTime();
+  ok('college: bowls on January 2 are still the football season', fb(Teams.named('Louisville Cardinals at Clemson Tigers', 'ESPN', all)) === 'ncaaf:clem,ncaaf:lou');
+  Date.now = realNow;
+}
 ok('college: one school against an FCS one is a game', Teams.isGame('College Football: Michigan vs. Central Connecticut', 'BTN') && Teams.matchup('College Football: Michigan vs. Central Connecticut', 'BTN') === 'ncaaf:mich');
 ok('college: shows are no games', !Teams.isGame('College Football Live', 'ESPN') && !Teams.isGame('College GameDay', 'ESPN') && !Teams.isGame('College Football Scoreboard', 'CBSSN'));
 

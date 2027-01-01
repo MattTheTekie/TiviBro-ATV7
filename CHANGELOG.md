@@ -4,6 +4,37 @@
 
 <!-- Start each headline with where it applies: [All], [LG webOS], [Android TV], [Phone app] or [Website].  The release notes group by it. -->
 
+## 0.6.0 (alpha 393, 2026-12-31)
+
+Pre-release: expect rough edges, and keep a backup before installing.
+
+### New in alpha 393
+
+- **[All] Tvheadend channels on another multiplex start the first time** (issue #630): a server with one tuner still held the last channel for a second or two and refused the new one, so standard definition channels waited 17 s and then played on the retry.  TiviBro now asks again for a few seconds until the tuner is free.
+- **[All] Leaving a converted channel frees the tuner at once** (issue #630): the audio converter kept reading a live channel for a minute after you left it, which blocked the next channel on a one-tuner Tvheadend server.  It now stops after 8 seconds, and at once when another live channel is asked for.
+- **[All] College bowl games and the playoff keep their teams in January**: the college football season ended on December 31 for team matching, so New Year's bowls and the playoff lost their reminders and team badges.  It now runs to late January.
+- **[All] No more endless retries when the TV's player refuses a channel while the helper is busy** (issue #632): it tried again once a second without end; it now waits between tries and gives up like any other channel.
+
+
+## 0.6.0 (alpha 392, 2026-12-31)
+
+Pre-release: expect rough edges, and keep a backup before installing.
+
+### New in alpha 392
+
+- **[All] Radio finds an Xtream provider's radio streams** (discussion #621): Xtream panels list radio among the live channels as their own kind of stream, often in groups that don't say radio; those are stations now too.
+
+
+## 0.6.0 (alpha 391, 2026-12-31)
+
+Pre-release: expect rough edges, and keep a backup before installing.
+
+### New in alpha 391
+
+- **[All] Move or hide one Plex or Jellyfin shelf in two presses**: **Red** (or **Menu ≡** on a box remote) on a Home shelf offers **Move this shelf up**, **Move this shelf down** and **Hide this shelf**, next to **Arrange home shelves**.
+- **[Android TV] Menu ≡ is the options button on more screens**: on a Fire TV or Shield remote, which has no colour buttons, **Menu ≡** now does what Red does on Plex, Jellyfin, title pages, My media, Movies on now, Recordings, Radio and Search.
+- **[Android TV] Open TiviBro when the box wakes from standby** (discussion #624): a new switch next to **Open TiviBro when the box turns on**, for boxes that sleep rather than power off.
+- **[All] You can unfollow soccer clubs missing from this season's lists**.  They stay under **Settings > Sports > Your teams** until you unfollow them.  If you keep following a club, its games appear again when it returns.
 
 ## 0.6.0 (alpha 390, 2026-12-30)
 

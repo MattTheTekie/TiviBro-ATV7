@@ -61,6 +61,9 @@ var Settings = (function () {
     // Open at power-on (BootReceiver): Android 10 and later need Display over other apps for it, asked here.
     out.push(toggle('Open TiviBro when the box turns on', 'Like a TV box\'s own app: TiviBro comes up by itself after the box starts.  It needs Display over other apps allowed for TiviBro; turning this on opens that setting if it isn\'t yet.',
       function () { return !!s.bootOpen; }, function (v) { s.bootOpen = v; Store.saveSettings(); Platform.setBootOpen(v); if (v && Platform.overlay() === false && !Platform.askOverlay()) U.toast(T('This box has no such setting')); }));
+    // Open on waking from standby (HelperService.wokeUp, discussion #624): most boxes sleep rather than power off.
+    out.push(toggle('Open TiviBro when the box wakes from standby', 'TiviBro comes up by itself when you wake the box with the remote, over the home screen.  The same Display over other apps permission as above.',
+      function () { return !!s.wakeOpen; }, function (v) { s.wakeOpen = v; Store.saveSettings(); Platform.setWakeOpen(v); if (v && Platform.overlay() === false && !Platform.askOverlay()) U.toast(T('This box has no such setting')); }));
     out.push(head('Buffer'));
     // Each size's numbers are BoxPlayer.kt's load control (normal: ExoPlayer's own defaults).
     out.push(noted(choice('Buffer before playing', 'How much video the box keeps ahead.  Larger rides out a shaky connection; smaller starts channels sooner.',
@@ -2343,9 +2346,11 @@ var Settings = (function () {
       out.push(page(lg.name, lg.own ? lg.own + ' teams have their own channel' : 'Games only, no team channels', I18n.raw(I18n.t('{x} teams', { x: I18n.t(lg.name) })), function () { return leaguePage(lg.id); },
         function () { return n ? n + ' followed ›' : '›'; }));
     });
-    mine.forEach(function (x) {
-      out.push(action(I18n.raw(x.name), I18n.t(Teams.placeOf(x)) + (Teams.hasChannel(x.id) ? '' : '   ·   no channel of its own here, games only'), function () {
-        Teams.follow(x.id, false); U.toast('Stopped following the ' + x.name); relist(); build();
+    mine.concat(Teams.missingClubs()).forEach(function (x) {
+      var name = x.name || T('Soccer club #{x}', { x: x.eid });
+      var sub = x.league ? I18n.t(Teams.placeOf(x)) + (Teams.hasChannel(x.id) ? '' : '   ·   no channel of its own here, games only') : T("Not in this season's lists");
+      out.push(action(I18n.raw(name), sub, function () {
+        Teams.follow(x.id, false); U.toast('Stopped following the ' + name); relist(); build();
       }, function () { return 'Unfollow'; }));
     });
     out.push(info('The main North American leagues (NFL, NBA, NHL, MLB, WNBA and MLS), college football (the FBS schools), men\'s college basketball (those schools and the main Division I ones without FBS football), cricket (the national sides, men\'s and women\'s, and the big T20 leagues\' teams), Formula 1, and soccer (the clubs of Europe\'s big leagues and cups, and the national teams).  Other college sports, women\'s college games, junior and minor league teams, and other leagues aren\'t in it yet.', ''));
@@ -4468,7 +4473,7 @@ var Settings = (function () {
     var s = S(), out = '';
     try {
       if (id === 'guide') { var st = Epg.status || {}; out = Epg.loading ? T('Loading now') : st.at ? T('Loaded {x}', { x: when(st.at) }) : ''; }
-      else if (id === 'sports') { var n = Teams.followed().length; out = n ? (n === 1 ? T('{n} team', { n: n }) : T('{n} teams', { n: n })) + (s.sportsBar !== false ? '  ·  ' + T('scores on') : '') : T('No teams yet'); }
+      else if (id === 'sports') { var n = Teams.followed().length + Teams.missingClubs().length; out = n ? (n === 1 ? T('{n} team', { n: n }) : T('{n} teams', { n: n })) + (s.sportsBar !== false ? '  ·  ' + T('scores on') : '') : T('No teams yet'); }
       else if (id === 'playback') out = s.memSafe ? T('Memory-safe') : '';
       else if (id === 'audio') out = s.autoSubs ? T('Subtitles automatically') : T('Subtitles off');
       else if (id === 'recording') { var sp = typeof Record !== 'undefined' && Record.space; out = sp && onBox() ? T('{d}, {x} free', { d: sp.name || T('The box\'s storage'), x: Math.round(sp.freeMB / 1024) + ' GB' }) : sp ? T('USB drive, {x} free', { x: Math.round(sp.freeMB / 1024) + ' GB' }) : (typeof Record !== 'undefined' && Record.share ? T('Network share') : T('No USB drive')); }
